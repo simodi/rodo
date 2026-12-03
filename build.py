@@ -194,6 +194,17 @@ article("vignette-maroc-2027.html",
  "Vignette 2027 au Maroc", "Montants, date limite du 31 janvier et paiement en ligne.",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
+
+# Pictogrammes des commandes de ventilation (formes courantes des tableaux de bord), dessinés au trait pour l'article
+# sur la buée : on reconnaît ainsi le bon bouton dans sa propre voiture.
+_CAISSE = '<path d="M6 42v-5c0-2.5 1.6-4.2 4-4.6l6-1.2 6.5-9.4c1-1.4 2.6-2.3 4.4-2.3h12.6c1.8 0 3.4.9 4.4 2.3l6.1 9.4 3.4.8c2 .5 3.6 2.3 3.6 4.4V42"/><path d="M6 42h52"/>'
+PICTOS = {
+    "PICTO_RECIRC": _CAISSE + '<path d="M38 37.5c3-1.2 4.4-4 3.2-6.6-1.4-3.2-6-4.6-10.4-3.2-4.2 1.4-6.4 5-5 8"/><path d="M22.4 32.8l3.4 3.2 3.4-3.6"/>',
+    "PICTO_AIR": _CAISSE + '<path d="M2 20h12c4 0 6.5 2.2 7.6 6l2.6 9"/><path d="M20 33.2l4.4 3.6 3.6-4.4"/>',
+    "PICTO_CLIM": '<path d="M32 8v48M11.2 20l41.6 24M11.2 44l41.6-24"/><path d="M26 10.5l6 5 6-5M26 53.5l6-5 6 5M10 27.2l7.6-1.4-2.6-7.2M54 36.8l-7.6 1.4 2.6 7.2M15 45.2l2.6-7.2-7.6-1.4M49 18.8l-2.6 7.2 7.6 1.4"/>',
+    "PICTO_PAREBRISE": '<path d="M8 46c15-6 33-6 48 0L50 20c-11-4-25-4-36 0z"/><path d="M22 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M32 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M42 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10"/><path d="M19 27l3-4.5 3 4.5M29 27l3-4.5 3 4.5M39 27l3-4.5 3 4.5"/>',
+}
+
 article("buee-pare-brise.html",
  "Buée sur le pare-brise : pourquoi couper la recirculation — Rodo",
  "En hiver, la buée se forme à l'intérieur du pare-brise. Couper la recirculation, mettre la clim et diriger l'air sur la vitre la fait partir plus vite. Et pourquoi le filtre d'habitacle compte.",
@@ -202,9 +213,16 @@ article("buee-pare-brise.html",
  """<h2>D'où vient la buée ?</h2>
 <p>L'air de l'habitacle est chaud et chargé d'humidité : votre respiration, des vêtements mouillés, un tapis humide. Quand il touche un pare-brise refroidi par l'air extérieur, cette humidité se dépose sur la vitre en fines gouttes.</p>
 <h2>Le bon réglage</h2>
-<ol><li><strong>Coupez la recirculation.</strong> En recirculation, la voiture fait tourner le même air humide en boucle. L'air extérieur, plus sec, désembue plus vite.</li>
-<li><strong>Mettez la clim.</strong> Même en hiver : la climatisation assèche l'air. Sur beaucoup de voitures, le mode désembuage l'enclenche tout seul.</li>
-<li><strong>Dirigez l'air sur la vitre</strong>, chauffage et ventilation au maximum au début.</li></ol>
+<ol class="reglages">
+<li><div class="boutons"><figure class="bouton"><svg viewBox="0 0 64 64" aria-hidden="true">""" + PICTOS["PICTO_RECIRC"] + """</svg><i class="voyant"></i><figcaption>Recirculation<b>éteinte</b></figcaption></figure>
+<span class="fleche" aria-hidden="true">→</span>
+<figure class="bouton on"><svg viewBox="0 0 64 64" aria-hidden="true">""" + PICTOS["PICTO_AIR"] + """</svg><i class="voyant"></i><figcaption>Air extérieur<b>allumé</b></figcaption></figure></div>
+<p><strong>Coupez la recirculation.</strong> En recirculation, la voiture fait tourner le même air humide en boucle. L'air extérieur, plus sec, désembue plus vite.</p></li>
+<li><div class="boutons"><figure class="bouton on"><svg viewBox="0 0 64 64" aria-hidden="true">""" + PICTOS["PICTO_CLIM"] + """</svg><i class="voyant"></i><figcaption>Climatisation<b>allumée</b></figcaption></figure></div>
+<p><strong>Mettez la clim.</strong> Même en hiver : la climatisation assèche l'air. Sur beaucoup de voitures, le mode désembuage l'enclenche tout seul.</p></li>
+<li><div class="boutons"><figure class="bouton on"><svg viewBox="0 0 64 64" aria-hidden="true">""" + PICTOS["PICTO_PAREBRISE"] + """</svg><i class="voyant"></i><figcaption>Désembuage<b>allumé</b></figcaption></figure></div>
+<p><strong>Dirigez l'air sur la vitre</strong>, chauffage et ventilation au maximum au début.</p></li></ol>
+<p class="legende">Les pictogrammes peuvent varier un peu d'une voiture à l'autre ; le manuel de la vôtre les détaille.</p>
 <h2>Si la buée revient sans cesse</h2>
 <p>Un <strong>filtre d'habitacle encrassé</strong> freine le débit d'air et entretient la buée. Il se change en général environ une fois par an ; l'intervalle exact figure dans le carnet de votre voiture. Une buée persistante peut aussi venir d'un tapis mouillé ou d'une évacuation d'eau bouchée au pied du pare-brise : demandez à votre garagiste.</p>
 <p>Dans Rodo, le filtre d'habitacle a sa place dans la frise d'entretien de votre voiture : vous voyez quand il a été changé et quand il est dû.</p>
