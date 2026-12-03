@@ -280,8 +280,8 @@ def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, da
 # ---------------------------------------------------------------------------------------------------------------
 
 article("vignette-maroc-2027.html",
- "Vignette 2027 au Maroc : montants, date limite et paiement — Rodo",
- "Vignette 2027 au Maroc : à payer du 1er au 31 janvier. Les montants selon la puissance fiscale et le carburant, comment payer en ligne, et comment ne plus l'oublier.",
+ "Vignette 2027 au Maroc : montants et date limite — Rodo",
+ "Vignette 2027 au Maroc : à payer du 1er au 31 janvier. Les montants selon la puissance fiscale et le carburant, et comment payer en ligne.",
  "Vignette 2027 au Maroc : montants, date limite et paiement",
  "La vignette (taxe spéciale annuelle sur les véhicules) se paie chaque année en janvier. Voici les repères pour la payer à temps, sans file d'attente.",
  """<div class="note"><strong>À retenir :</strong> paiement du 1er au 31 janvier 2027. Après cette date, une majoration s'applique.</div>
@@ -311,8 +311,8 @@ article("vignette-maroc-2027.html",
 
 
 article("courroie-de-distribution.html",
- "Courroie de distribution : quand la changer, et pourquoi il ne faut jamais attendre — Rodo",
- "Courroie de distribution : à quel kilométrage et au bout de combien d'années la changer, pourquoi les années comptent autant que les kilomètres, ce que contient le kit, le cas des courroies dans l'huile, et le prix habituel.",
+ "Courroie de distribution : quand la changer ? — Rodo",
+ "Courroie de distribution : à quel kilométrage et après combien d'années la changer, pourquoi les années comptent, le kit et le prix habituel.",
  "Courroie de distribution : quand la changer, et pourquoi il ne faut jamais attendre",
  "C'est l'entretien qu'on ne voit pas, qui ne prévient presque jamais, et dont l'oubli coûte le plus cher. Voici comment ne pas le rater.",
  """<div class="note"><strong>À retenir :</strong> chaque moteur a deux limites, en kilomètres et en années, écrites dans son carnet d'entretien. Il faut changer la courroie dès que <strong>la première</strong> des deux est atteinte, même si la voiture roule peu.</div>
@@ -338,8 +338,8 @@ article("courroie-de-distribution.html",
  ["vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
 article("controle-technique.html",
- "Contrôle technique : quand le faire et comment éviter la contre-visite — Rodo",
- "Contrôle technique en France et visite technique au Maroc : à quel âge de la voiture, tous les combien, ce que veulent dire les résultats, et les 10 minutes de vérifications qui évitent la plupart des contre-visites.",
+ "Contrôle ou visite technique : éviter la contre-visite — Rodo",
+ "Visite technique au Maroc, contrôle technique en France : quand y aller, les résultats, et 10 minutes de vérifications pour éviter la contre-visite.",
  "Contrôle technique : quand le faire, et comment éviter la contre-visite",
  "Une bonne partie des contre-visites tient à une ampoule grillée ou à un pneu usé : des défauts qu'on aurait vus soi-même en dix minutes, la veille.",
  """<div class="note"><strong>À retenir (France) :</strong> premier contrôle dans les 6 mois avant les 4 ans de la voiture, puis tous les 2 ans. En cas de contre-visite, vous avez 2 mois pour réparer et repasser.</div>
@@ -363,8 +363,8 @@ article("controle-technique.html",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html", "essuie-glaces-quand-changer.html"], publie="2026-12-03")
 
 article("buee-pare-brise.html",
- "Buée sur le pare-brise : pourquoi couper la recirculation — Rodo",
- "En hiver, la buée se forme à l'intérieur du pare-brise. Couper la recirculation, mettre la clim et diriger l'air sur la vitre la fait partir plus vite. Et pourquoi le filtre d'habitacle compte.",
+ "Buée sur le pare-brise : coupez la recirculation — Rodo",
+ "Buée à l'intérieur du pare-brise : couper la recirculation, mettre la clim et diriger l'air sur la vitre la chasse plus vite. Le rôle du filtre d'habitacle.",
  "Buée sur le pare-brise : coupez la recirculation",
  "En hiver, la buée ne vient pas de dehors : elle se forme à l'intérieur de la vitre. Comprendre pourquoi permet de la faire partir beaucoup plus vite.",
  """<h2>D'où vient la buée ?</h2>
@@ -388,8 +388,8 @@ article("buee-pare-brise.html",
  ["essuie-glaces-quand-changer.html", "calendrier-entretien-voiture.html"], publie="2026-12-03")
 
 article("essuie-glaces-quand-changer.html",
- "Essuie-glaces : quand les changer ? Le soleil les use avant la pluie — Rodo",
- "Le soleil et la chaleur durcissent le caoutchouc des balais d'essuie-glace, même quand il ne pleut pas. En général, on les change tous les 6 à 12 mois, selon le climat.",
+ "Essuie-glaces : quand les changer ? — Rodo",
+ "Le soleil et la chaleur durcissent le caoutchouc des essuie-glaces, même sans pluie. En général, on les change tous les 6 à 12 mois, selon le climat.",
  "Essuie-glaces : le soleil les use avant la pluie",
  "Des balais qui ont passé l'été dehors sont souvent déjà abîmés à la première pluie, même s'ils n'ont presque pas servi.",
  """<h2>Pourquoi ils s'usent sans servir</h2>
@@ -407,7 +407,7 @@ article("essuie-glaces-quand-changer.html",
  ["buee-pare-brise.html", "calendrier-entretien-voiture.html"], publie="2026-12-01")
 
 article("vidange-quand-la-faire.html",
- "Vidange : à quel kilométrage et tous les combien de temps ? — Rodo",
+ "Vidange : tous les combien de km et de mois ? — Rodo",
  "Les repères pour savoir quand faire la vidange de sa voiture : kilométrage, durée, usage en ville ou par forte chaleur, et comment ne plus l'oublier.",
  "Vidange : à quel kilométrage, et tous les combien de temps ?",
  "Il n'existe pas de chiffre magique. Mais il existe des repères simples, et une règle qui évite la plupart des erreurs.",
@@ -447,7 +447,7 @@ CAL = [("Pression des pneus", "Une fois par mois, et avant un long trajet", "Mes
 ICONES_CAL = {'Pression des pneus': 'pneu', 'Niveaux': 'niveaux', 'Huile moteur et filtre à huile': 'huile', 'Filtre à air': 'filtre_air', "Filtre d'habitacle": 'ventilateur', 'Plaquettes de frein': 'frein', 'Liquide de frein': 'liquide', 'Liquide de refroidissement': 'refroidissement', 'Courroie de distribution': 'courroie', 'Batterie': 'batterie', "Balais d'essuie-glace": 'essuie_glace', 'Pneus': 'usure'}
 lignes = "".join(f'<tr><td data-label="Élément"><span class="elt">{mini(ICONES_CAL[a])}{a}</span></td><td data-label="Repère habituel">{b}</td><td data-label="À savoir">{c}</td></tr>' for a, b, c in CAL)
 article("calendrier-entretien-voiture.html",
- "Calendrier d'entretien d'une voiture : quoi faire et quand — Rodo",
+ "Calendrier d'entretien voiture : quoi faire et quand — Rodo",
  "Un calendrier d'entretien simple : pneus, huile, filtres, freins, liquides, courroie, batterie, essuie-glaces. Les repères habituels pour ne rien oublier.",
  "Calendrier d'entretien d'une voiture : quoi faire, et quand",
  "Un tableau de repères pour ne rien oublier. Les chiffres sont indicatifs : le carnet de votre voiture prime toujours.",
@@ -459,8 +459,8 @@ article("calendrier-entretien-voiture.html",
  ["vidange-quand-la-faire.html", "controle-technique.html", "vignette-maroc-2027.html"])
 
 article("vendre-voiture-prouver-entretien.html",
- "Vendre sa voiture d'occasion : comment prouver son entretien — Rodo",
- "Ce que demande un acheteur d'occasion et comment montrer que votre voiture a été bien entretenue : historique daté, factures, papiers à jour, kilométrage cohérent.",
+ "Vendre sa voiture : prouver son entretien — Rodo",
+ "Ce que demande un acheteur d'occasion et comment prouver que votre voiture a été bien entretenue : historique daté, factures, papiers, kilométrage cohérent.",
  "Vendre sa voiture d'occasion : comment prouver son entretien",
  "« Elle a toujours été bien entretenue » ne convainc personne. Ce qui convainc, c'est de pouvoir le montrer.",
  """<h2>Ce que cherche vraiment l'acheteur</h2>
@@ -497,7 +497,7 @@ ACCUEIL = {
  "fr": {
   "fichier": "index.html", "img": "",
   "titre": "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
-  "desc": "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
+  "desc": "Rodo garde l'entretien de votre voiture : rappels, historique et prix des pièces, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad.",
   "ld": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF.",
   "pill": ("Nouveau", "Dépenses par poste, factures lues"),
   "h1": ("Le carnet d'entretien", "de votre voiture."),
