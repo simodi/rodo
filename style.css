@@ -340,6 +340,6 @@ ol.reglages li p strong::before{content:counter(r) ". ";color:var(--accent)}
 /* Calendrier d'entretien : pictogramme devant chaque élément */
 .elt{display:inline-flex;align-items:center;gap:12px}
 svg.mini{flex:0 0 auto;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--raised);border:1px solid var(--hair);fill:none;stroke:var(--accent);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-/* Sept conseils sur une grille de 3 (ou 2) colonnes : le plus récent prend toute la largeur, les six autres remplissent
-   deux rangées complètes au lieu de laisser une carte seule sur la dernière. */
-@media (min-width:600px){.cards.grid3 .card:first-child{grid-column:1/-1}}
+/* Huit conseils : sur 3 colonnes, le plus récent occupe deux cases et les rangées tombent juste (2 + 1, puis 3 + 3) ;
+   sur 2 colonnes, huit cartes remplissent déjà quatre rangées. */
+@media (min-width:900px){.cards.grid3 .card:first-child{grid-column:span 2}}

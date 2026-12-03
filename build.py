@@ -193,7 +193,7 @@ CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</
 # Le nom du fichier porte une empreinte du contenu : un titre modifié donne un nouveau nom, que WhatsApp et Facebook
 # rechargent au lieu de garder l'ancienne image en cache. Rendu par Chrome sans fenêtre, seulement si l'image manque.
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-PICTO_ARTICLE = {"controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
+PICTO_ARTICLE = {"courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
                  "essuie-glaces-quand-changer.html": "essuie_glace", "vidange-quand-la-faire.html": "huile",
                  "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique"}
 
@@ -310,6 +310,33 @@ article("vignette-maroc-2027.html",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
 
+article("courroie-de-distribution.html",
+ "Courroie de distribution : quand la changer, et pourquoi il ne faut jamais attendre — Rodo",
+ "Courroie de distribution : à quel kilométrage et au bout de combien d'années la changer, pourquoi les années comptent autant que les kilomètres, ce que contient le kit, le cas des courroies dans l'huile, et le prix habituel.",
+ "Courroie de distribution : quand la changer, et pourquoi il ne faut jamais attendre",
+ "C'est l'entretien qu'on ne voit pas, qui ne prévient presque jamais, et dont l'oubli coûte le plus cher. Voici comment ne pas le rater.",
+ """<div class="note"><strong>À retenir :</strong> chaque moteur a deux limites, en kilomètres et en années, écrites dans son carnet d'entretien. Il faut changer la courroie dès que <strong>la première</strong> des deux est atteinte, même si la voiture roule peu.</div>
+<h2>À quoi elle sert, et pourquoi sa casse coûte si cher</h2>
+<p>La courroie de distribution fait tourner ensemble le vilebrequin et les arbres à cames : c'est elle qui ouvre les soupapes au bon moment, pendant que les pistons montent et descendent. Sur la plupart des moteurs actuels, pistons et soupapes passent très près les uns des autres. Si la courroie casse, ils se percutent : soupapes tordues, parfois pistons ou culasse abîmés. La réparation dépasse alors largement le prix du changement prévu, et vaut parfois plus que la voiture.</p>
+<p>Le piège, c'est qu'une courroie usée ne prévient presque jamais : pas de bruit particulier, pas de voyant. On ne peut donc pas « attendre qu'elle montre des signes ».</p>
+<h2>Quand la changer ?</h2>
+<p>Il n'existe pas de chiffre valable pour toutes les voitures. Les intervalles vont le plus souvent de 60 000 à 160 000 km, et de 5 à 10 ans selon le moteur. Le seul bon chiffre est celui de <strong>votre</strong> carnet d'entretien, ou celui que le garage lit pour votre moteur exact.</p>
+<ul class="reglages"><li><div class="boutons">""" + tuile("compteur", "Kilomètres", cls="neutre") + """</div><p><strong>La limite en kilomètres</strong> compte pour une voiture qui roule beaucoup : 30 000 km par an atteignent 120 000 km en 4 ans.</p></li><li><div class="boutons">""" + tuile("historique", "Années", cls="neutre") + """</div><p><strong>La limite en années</strong> compte pour une voiture qui roule peu. Le caoutchouc vieillit et durcit même à l'arrêt : une courroie de 8 ans peut casser avec seulement 50 000 km.</p></li></ul>
+<h2>Courroie ou chaîne ?</h2>
+<p>Certains moteurs n'ont pas de courroie mais une <strong>chaîne de distribution</strong>, en métal, prévue pour durer beaucoup plus longtemps et souvent sans échéance fixe. Elle n'est pas éternelle pour autant : un bruit métallique au démarrage doit faire consulter. Pour savoir ce qu'a votre moteur, regardez le carnet ou demandez au garage, avec la carte grise.</p>
+<h2>Ce que le garage change en même temps</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("courroie", "Courroie", cls="neutre") + """</div><p><strong>La courroie et ses galets</strong> (tendeur et enrouleurs) : on change le kit complet, parce qu'un galet usé peut faire casser une courroie neuve.</p></li><li><div class="boutons">""" + tuile("refroidissement", "Pompe à eau", cls="neutre") + """</div><p><strong>La pompe à eau</strong>, quand elle est entraînée par la courroie : l'accès est déjà ouvert, et la changer plus tard obligerait à tout redémonter.</p></li></ul>
+<p>Comptez en général entre 400 et 700 € dans un garage indépendant en France pour le kit avec pompe à eau, posé. Les écarts sont larges selon le moteur (de 250 à plus de 1 000 €) : demandez un devis qui précise « kit complet avec pompe à eau ».</p>
+<h2>Le cas des courroies qui baignent dans l'huile</h2>
+<p>Quelques moteurs ont une courroie dite « humide », qui tourne dans l'huile moteur. Le plus connu est le 1.2 PureTech essence de Peugeot, Citroën, DS et Opel, dans ses versions antérieures à 2023 : son intervalle a été ramené à <strong>100 000 km ou 6 ans</strong>. Sur ces moteurs, la qualité et la fréquence des vidanges comptent beaucoup, et la courroie peut être contrôlée à l'atelier avec un outil de mesure. Si vous avez ce moteur, demandez au garage où en est la vôtre.</p>
+<h2>Si vous achetez d'occasion</h2>
+<p>Sans facture qui prouve le changement, partez du principe qu'il n'a <strong>pas</strong> été fait, et comptez-le dans le prix. Pour la même raison, gardez précieusement la facture de votre propre changement : c'est l'une des premières preuves qu'un acheteur demande (voir <a href="vendre-voiture-prouver-entretien.html">comment prouver son entretien</a>).</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, la courroie de distribution a sa place dans la frise d'entretien de chaque voiture, avec une échéance en kilomètres et en années : c'est la première des deux qui compte. Si votre carnet donne un autre intervalle, vous le remplacez par le vôtre. Le jour du changement, vous le notez avec la date, le kilométrage, le prix et la photo de la facture, que vous retrouverez au moment de vendre.</p>
+<p class="sources">Sources : fourchettes d'intervalles et de prix recoupées sur plusieurs guides de garages et sites spécialisés (IEMS, Auto-JM21, iDgarages via Feal Automotive) ; intervalle du 1.2 PureTech d'après L'argus et une note constructeur de décembre 2022 reprise par Chanoine, consultés le 3 décembre 2026. Le carnet d'entretien de votre voiture prime toujours.</p>""",
+ "Courroie de distribution", "Quand la changer, le kit complet, et le cas PureTech.",
+ ["vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
+
 article("controle-technique.html",
  "Contrôle technique : quand le faire et comment éviter la contre-visite — Rodo",
  "Contrôle technique en France et visite technique au Maroc : à quel âge de la voiture, tous les combien, ce que veulent dire les résultats, et les 10 minutes de vérifications qui évitent la plupart des contre-visites.",
@@ -413,7 +440,7 @@ CAL = [("Pression des pneus", "Une fois par mois, et avant un long trajet", "Mes
        ("Plaquettes de frein", "Contrôle à chaque révision", "Le remplacement dépend de l'usure et de votre conduite."),
        ("Liquide de frein", "Tous les 2 ans environ", "Il absorbe l'humidité avec le temps."),
        ("Liquide de refroidissement", "Selon constructeur, souvent 4 à 5 ans", "Vérifiez le niveau régulièrement l'été."),
-       ("Courroie de distribution", "Selon constructeur, souvent entre 100 000 et 150 000 km ou 5 à 10 ans", "Ne la repoussez jamais : sa casse peut détruire le moteur."),
+       ("Courroie de distribution", "Selon constructeur, souvent entre 100 000 et 150 000 km ou 5 à 10 ans", "Ne la repoussez jamais : sa casse peut détruire le moteur. <a href=\"courroie-de-distribution.html\">Quand la changer</a>"),
        ("Batterie", "4 à 5 ans en moyenne", "La forte chaleur l'use plus vite."),
        ("Balais d'essuie-glace", "6 à 12 mois selon le climat", "Le soleil les durcit même sans pluie."),
        ("Pneus", "Contrôle de l'usure et de l'âge", "Surveillez les témoins d'usure et les fissures.")]
@@ -455,7 +482,7 @@ write_articles()
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-ordre = ["controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
+ordre = ["courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
          "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
 cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
