@@ -19,7 +19,8 @@ MAJ = "2026-12-03"                      # date de mise à jour affichée sur les
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 # Polices hébergées sur le site (fonts/, licence OFL, téléchargées depuis Google Fonts le 3 décembre 2026) : plus aucune
 # requête vers Google à chaque visite (adresse IP du visiteur), et un affichage plus rapide. @font-face dans style.css.
-FONTS = '<link rel="preload" href="fonts/worksans.woff2" as="font" type="font/woff2" crossorigin>'
+# Texte en police système (SF Pro sur iPhone et Mac, comme l'app) ; Fraunces reste celle du logo.
+FONTS = '<link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>'
 # L'adresse de contact, encodée en entités HTML : lisible pour le visiteur, plus difficile à ramasser pour les robots à spam.
 MAIL = "mohamedberrada31@gmail.com"
 MAIL_HTML = "".join(f"&#{ord(c)};" for c in MAIL)
@@ -65,7 +66,7 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
 <meta property="og:locale" content="{'fr_FR' if lang == 'fr' else 'en_GB'}"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-itunes-app" content="app-id={APP_ID}"><meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-{FONTS}<link rel="stylesheet" href="style.css">{ld}</head><body>"""
+{FONTS}<link rel="stylesheet" href="style.css"><script src="site.js" defer></script>{ld}</head><body>"""
 
 
 def header(lang="fr", switch=None):
@@ -115,7 +116,7 @@ def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True):
                   else '<p><strong>Rodo</strong>, the maintenance log for your car. Free on iPhone and iPad.</p>')
                + f'<a class="btn" href="{STORE}">{"Télécharger" if lang == "fr" else "Download"}</a></div>')
     aside = f'<aside class="side"><div class="sticky">' + (f'<p class="label">{som_titre}</p><ol class="toc">{sommaire}</ol>' if titres else "") + app + '</div></aside>'
-    return (f'<section class="band-head"><div class="wrap"><h1>{h1}</h1>{meta}<p class="lede">{lede}</p></div></section>'
+    return (f'<div class="progress" aria-hidden="true"></div><section class="band-head"><div class="wrap"><h1>{h1}</h1>{meta}<p class="lede">{lede}</p></div></section>'
             f'<div class="wrap article-layout"><article class="prose">{body}</article>{aside}</div>')
 
 
@@ -306,35 +307,90 @@ app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name"
           "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
           "description": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF."}
-FONCTIONS = [
-    ("Rappels d'entretien", "Vidange, filtres, freins, courroie : chaque échéance calculée sur votre kilométrage, avec une notification avant."),
-    ("Historique et dépenses", "Chaque pièce, sa date, son prix et sa marque. Le total de l'année, et ce que coûte chaque poste."),
-    ("Papiers scannés", "Carte grise, assurance, visite technique, vignette : scannés en un geste, protégés par Face ID."),
-    ("Échéances administratives", "Les dates de vos papiers et de la vignette, ajoutées si vous le voulez à votre Calendrier."),
-    ("Check-day", "Un rappel chaque semaine pour vérifier niveaux, pneus et éclairage en deux minutes."),
-    ("Dossier de vente PDF", "Entretiens, kilométrage et documents réunis en un seul fichier, prêt pour l'acheteur."),
+# Récit de l'accueil, façon page produit Apple : chaque étape a sa capture, affichée dans le téléphone qui reste à l'écran
+# pendant le défilement (site.js change l'écran) ; sur téléphone, la capture suit simplement son texte.
+HISTOIRE = [
+    ("garage", "Votre voiture", "Le bon entretien, au bon kilomètre.",
+     "Vidange, filtres, freins, courroie : Rodo calcule chaque échéance à partir de votre kilométrage et vous prévient avant.",
+     "Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir"),
+    ("historique", "Historique et dépenses", "Chaque dépense, poste par poste.",
+     "La pièce, la date, le prix et la marque. Le total de l'année, les douze derniers mois, le coût au kilomètre. Photographiez la facture : le montant et la date sont lus pour vous.",
+     "Historique des entretiens avec les dépenses de l'année et des douze derniers mois"),
+    ("checkday", "Check-day", "Deux minutes par semaine.",
+     "Niveaux, pression et état des pneus, éclairage : une liste à cocher, et ce qui cloche reste signalé sur l'écran de la voiture.",
+     "Check-day : liste des vérifications de la semaine"),
+    ("documents", "Papiers", "La boîte à gants, en mieux.",
+     "Carte grise, assurance, visite technique, vignette : scannés en un geste, avec leur date d'échéance, et protégés par Face ID.",
+     "Documents de la voiture : assurance, carte grise et visite technique, avec leurs dates"),
+    ("dossier", "Dossier de vente", "Le jour de la vente, tout est prêt.",
+     "Carnet d'entretien, kilométrage attesté et documents réunis en un seul PDF, à montrer ou à envoyer à l'acheteur.",
+     "Dossier de vente : carnet, kilométrage attesté et documents réunis en PDF"),
 ]
-fonctions = "".join(f'<div class="feature"><h3>{t}</h3><p>{d}</p></div>' for t, d in FONCTIONS)
+etapes = "".join(
+    f'<article class="step" data-shot="{i}"><p class="kicker">{k}</p><h3>{t}</h3><p>{d}</p>'
+    f'<img class="step-shot" src="img/{n}.jpg" alt="{a}" width="300" height="652" loading="lazy"></article>'
+    for i, (n, k, t, d, a) in enumerate(HISTOIRE))
+ecrans = "".join(f'<img class="screen{" on" if i == 0 else ""}" src="img/{n}.jpg" alt="" width="300" height="652" loading="{"eager" if i == 0 else "lazy"}">'
+                 for i, (n, *_) in enumerate(HISTOIRE))
+# Bandeau défilant : les mots que l'on écrit vraiment dans un carnet d'entretien.
+MOTS = ["Vidange", "Filtre à air", "Liquide de frein", "Plaquettes", "Courroie de distribution", "Pneus", "Carte grise",
+        "Assurance", "Visite technique", "Vignette", "Bougies", "Climatisation", "Filtre habitacle", "Batterie"]
+bande = "".join(f"<span>{m}</span>" for m in MOTS)
+# Phrase qui s'éclaire mot à mot au défilement (style.css, animation liée au défilement).
+PHRASE = "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone."
+phrase = " ".join(f'<span class="w">{m}</span>' for m in PHRASE.split())
 index = (head("index.html", "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
               "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
               jsonld=app_ld, og_type="website") + header() + fr(f"""
-<section class="hero-band"><div class="wrap hero-grid">
-<div class="hero-text"><p class="eyebrow">Gratuit sur iPhone et iPad</p><h1>Le carnet d'entretien <em>de votre voiture.</em></h1>
-<p class="lede">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main.</p>
-<a class="btn btn-lg" href="{STORE}">Télécharger sur l'App Store</a>
-<p class="assurance">Sans compte · Sans publicité · Vos données restent sur votre téléphone</p></div>
-<div class="hero-shots"><img src="img/historique.jpg" alt="Historique des entretiens avec les dépenses de l'année et des douze derniers mois" width="300" height="652" loading="eager">
-<img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" loading="eager">
-<img src="img/documents.jpg" alt="Documents de la voiture : assurance, carte grise et visite technique, avec leurs dates" width="300" height="652" loading="eager"></div>
+<section class="hero">
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap hero-inner">
+<a class="pill rise" href="#histoire"><b>Nouveau</b> Dépenses par poste, factures lues <span aria-hidden="true">›</span></a>
+<h1 class="rise d1">Le carnet d'entretien<br><span class="grad">de votre voiture.</span></h1>
+<p class="lede rise d2">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main. Sur iPhone et iPad.</p>
+<div class="actions rise d3"><a class="btn btn-lg" href="{STORE}"><svg viewBox="0 0 384 512" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>Télécharger gratuitement</a>
+<a class="link-more" href="#histoire">Découvrir l'app <span aria-hidden="true">↓</span></a></div>
+</div>
+<div class="stage" aria-hidden="false">
+<figure class="phone side left"><img src="img/historique.jpg" alt="Historique des entretiens et des dépenses" width="300" height="652"></figure>
+<figure class="phone main"><img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" fetchpriority="high"></figure>
+<figure class="phone side right"><img src="img/documents.jpg" alt="Documents de la voiture avec leurs dates d'échéance" width="300" height="652"></figure>
+</div>
+</section>
+<div class="marquee" aria-hidden="true"><div class="track">{bande}{bande}</div></div>
+
+<section class="story" id="histoire"><div class="wrap story-grid">
+<div class="story-text"><p class="eyebrow">L'app</p><h2 class="big">Tout l'entretien.<br><span class="dim">Au même endroit.</span></h2>{etapes}</div>
+<div class="story-phone" aria-hidden="true"><div class="phone sticky-phone">{ecrans}</div></div>
 </div></section>
-<section class="band"><div class="wrap"><h2 class="section-title">Tout l'entretien, au même endroit</h2>
-<div class="feature-grid">{fonctions}</div></div></section>
-<section class="band band-alt"><div class="wrap"><h2 class="section-title">Conseils d'entretien</h2>
-<p class="lede">Des repères clairs pour entretenir sa voiture, sans jargon. Le carnet de votre voiture prime toujours.</p>
+
+<section class="details"><div class="wrap">
+<p class="eyebrow center">Dans les détails</p><h2 class="big center">Pensé pour la vraie vie<br><span class="dim">d'une voiture.</span></h2>
+<div class="bento">
+<div class="tile t-km"><p class="kicker">Kilométrage</p><div class="km"><span class="count" data-to="38400">38 400</span><small>km</small></div>
+<p>Photographiez le compteur : le kilométrage est lu pour vous. Ou dites-le à Siri.</p></div>
+<div class="tile t-face"><svg class="faceid" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 20V12a8 8 0 0 1 8-8h8M44 4h8a8 8 0 0 1 8 8v8M60 44v8a8 8 0 0 1-8 8h-8M20 60h-8a8 8 0 0 1-8-8v-8"/><path d="M22 24v5M42 24v5M32 24v12h-3M24 44q8 6 16 0"/></svg><i class="scan" aria-hidden="true"></i>
+<h3>Face ID</h3><p>Vos papiers ne s'ouvrent que pour vous.</p></div>
+<div class="tile t-cal"><div class="cal" aria-hidden="true"><b>Janv.</b><span>31</span></div><h3>Vignette</h3><p>Au Maroc, la date limite est proposée d'office.</p></div>
+<div class="tile t-siri"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<h3>Siri</h3><p>« Quel est le prochain entretien dans Rodo ? »</p></div>
+<div class="tile t-money"><div class="money" aria-hidden="true"><span>5 929 <b>MAD</b></span><span>1 890 <b>€</b></span></div><h3>Dirham ou euro</h3><p>Vos dépenses dans votre devise.</p></div>
+<div class="tile t-widget"><div class="widget" aria-hidden="true"><p class="w-car">BMW Série 3 · 38 400 km</p><p class="w-task">Plaquettes de frein avant</p><p class="w-when">Dans environ 7 semaines</p><div class="w-bar"><i></i></div></div>
+<div><h3>Widget et Apple Watch</h3><p>Le prochain entretien, d'un coup d'œil, sans ouvrir l'app.</p></div></div>
+<div class="tile t-invoice"><div class="invoice" aria-hidden="true"><i></i><i></i><i></i><b>1 922 MAD</b><em>05/04/2026</em></div><div><h3>Factures lues</h3><p>Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre.</p></div></div>
+<div class="tile t-cloud"><svg viewBox="0 0 64 44" class="cloud" aria-hidden="true"><path d="M18 40h30a12 12 0 0 0 1-24 16 16 0 0 0-30-3A13 13 0 0 0 18 40z"/></svg><div><h3>iCloud, si vous le voulez</h3><p>Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple.</p></div></div>
+</div></div></section>
+
+<section class="statement"><div class="wrap"><p class="words">{phrase}</p></div></section>
+
+<section class="band band-alt"><div class="wrap"><p class="eyebrow">Conseils</p><h2 class="big">Des repères clairs,<br><span class="dim">sans jargon.</span></h2>
 <div class="cards grid3">{cartes}</div></div></section>
-<section class="band"><div class="wrap"><div class="cta cta-wide"><div><h2>Gardez tout ça sans y penser</h2>
-<p>Rodo est gratuit, sans compte et sans publicité. Vos données restent sur votre téléphone.</p></div>
-<a class="btn btn-lg" href="{STORE}">Télécharger Rodo</a></div></div></section>""") + footer())
+
+<section class="final"><div class="aura small" aria-hidden="true"><i></i><i></i></div><div class="wrap">
+<img class="app-icon" src="apple-touch-icon.png" alt="" width="120" height="120">
+<h2 class="big center">Votre voiture vous dira merci.</h2>
+<p class="lede center">Rodo est gratuit, sur iPhone et iPad.</p>
+<a class="btn btn-lg" href="{STORE}">Télécharger sur l'App Store</a></div></section>""") + footer())
 open("index.html", "w", encoding="utf-8").write(index)
 SITEMAP.append(("index.html", MAJ))
 

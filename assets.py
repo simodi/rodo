@@ -1,7 +1,8 @@
 """Images du site Rodo : icônes, image de partage (1200 × 630) et captures de l'app pour l'accueil.
 
 Usage : python3 assets.py <dossier des captures iPhone FR>
-(les captures 1320 × 2868 de la fiche App Store : 0.png = garage, 3.png = historique, 5.png = documents).
+(les captures 1320 × 2868 de la fiche App Store : 0 garage, 1 dossier de vente, 3 historique,
+4 check-day, 5 documents).
 Les icônes viennent de marketing/comptes/photo_profil_1024.png (logo Rodo sur fond noir).
 L'image de partage est rendue par Chrome sans fenêtre, comme les visuels des réseaux (Fraunces + Work Sans de Google Fonts pour ce rendu local seulement, doré #C6A664).
 """
@@ -21,7 +22,7 @@ def icones():
 
 def captures(dossier):
     os.makedirs(os.path.join(HERE, "img"), exist_ok=True)
-    for i, nom in [(0, "garage"), (3, "historique"), (5, "documents")]:
+    for i, nom in [(0, "garage"), (1, "dossier"), (3, "historique"), (4, "checkday"), (5, "documents")]:
         im = Image.open(os.path.join(dossier, f"{i}.png")).convert("RGB")
         im.resize((600, 1304), Image.LANCZOS).save(os.path.join(HERE, "img", f"{nom}.jpg"), quality=82, optimize=True, progressive=True)
 
