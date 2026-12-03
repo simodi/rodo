@@ -63,7 +63,13 @@ PICTOS = {
     "courroie": '<circle cx="20" cy="42" r="11"/><circle cx="46" cy="20" r="8"/><circle cx="20" cy="42" r="3"/><circle cx="46" cy="20" r="2.5"/><path d="M11 36L40 14M28 50l25-25"/>',
     "batterie": '<path d="M8 20h48v34H8z"/><path d="M16 14h8v6M40 14h8v6"/><path d="M15 36h10M20 31v10M39 36h10"/>',
     "essuie_glace": _PAREBRISE + '<path d="M32 46L16 26"/><path d="M14 30a24 24 0 0 1 30-8"/>',
-    "usure": '<path d="M18 6h28v52H18z"/><path d="M18 14l14 7 14-7M18 27l14 7 14-7M18 40l14 7 14-7"/>',
+    "usure": '<path d="M18 6h28v52H18z"/><path d="M18 14l14 7 14-7M18 27l14 7 14-7M18 40l14 7 14-7"/>',    # Contrôle technique
+    "phare": '<path d="M30 14c13 0 24 8 24 18s-11 18-24 18z"/><path d="M8 20h15M8 28h15M8 36h15M8 44h15"/>',
+    "impact": _PAREBRISE + '<circle cx="34" cy="32" r="2"/><path d="M34 32l-7-6M34 32l8-5M34 32l-5 8M34 32l9 6"/>',
+    "moteur": '<path d="M16 26h6v-6h16v6h6l6 6h4v14h-4l-6 6H26l-4-4h-6z"/><path d="M8 30v16M16 38H8"/><path d="M30 20v-6M24 14h12"/>',
+    "ceinture": '<circle cx="30" cy="12" r="5"/><path d="M20 58V30a10 10 0 0 1 20 0v28"/><path d="M18 22l26 32"/>',
+    "delai": _DOC + '<circle cx="32" cy="38" r="9"/><path d="M32 33v5l3.5 3"/>',
+    "danger": '<path d="M32 8L58 54H6z"/><path d="M32 24v14M32 45v1"/>',
 }
 
 
@@ -253,6 +259,31 @@ article("vignette-maroc-2027.html",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
 
+article("controle-technique.html",
+ "Contrôle technique : quand le faire et comment éviter la contre-visite — Rodo",
+ "Contrôle technique en France et visite technique au Maroc : à quel âge de la voiture, tous les combien, ce que veulent dire les résultats, et les 10 minutes de vérifications qui évitent la plupart des contre-visites.",
+ "Contrôle technique : quand le faire, et comment éviter la contre-visite",
+ "Une bonne partie des contre-visites tient à une ampoule grillée ou à un pneu usé : des défauts qu'on aurait vus soi-même en dix minutes, la veille.",
+ """<div class="note"><strong>À retenir (France) :</strong> premier contrôle dans les 6 mois avant les 4 ans de la voiture, puis tous les 2 ans. En cas de contre-visite, vous avez 2 mois pour réparer et repasser.</div>
+<h2>Quand le faire ?</h2>
+<p><strong>En France</strong>, une voiture particulière passe son premier contrôle technique dans les 6 mois qui précèdent le 4e anniversaire de sa première mise en circulation (la date est sur la carte grise, case B). Ensuite, c'est tous les 2 ans. Pour vendre une voiture de plus de 4 ans, il faut aussi remettre à l'acheteur un contrôle de moins de 6 mois.</p>
+<p>Rouler sans contrôle à jour expose à une amende, et l'assureur peut s'en servir en cas de sinistre lié à l'état de la voiture. La date du prochain contrôle est indiquée sur le procès-verbal remis à la fin de la visite.</p>
+<p><strong>Au Maroc</strong>, on parle de visite technique, faite dans un centre agréé. Les informations publiées ne concordent pas tout à fait : la plupart indiquent une première visite autour de 5 ans après la première mise en circulation, puis une visite chaque année. Le centre agréé vous confirmera la règle qui s'applique à votre voiture.</p>
+<div class="note">Le prix n'est pas fixé par l'État en France : chaque centre affiche le sien, et les écarts sont importants d'une ville à l'autre. Comparer deux ou trois centres proches vaut la peine. Au Maroc, comptez de l'ordre de 200 à 320 DH selon le carburant.</div>
+<h2>Les trois résultats possibles</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("papiers", "Favorable", "A", cls="neutre") + """</div><p><strong>Favorable.</strong> Aucune défaillance majeure ni critique. D'éventuelles défaillances mineures sont notées, sans contre-visite : c'est le moment de les faire réparer tranquillement.</p></li><li><div class="boutons">""" + tuile("delai", "Défavorable", "S", cls="orange") + """</div><p><strong>Défaillance majeure : contre-visite.</strong> Vous pouvez encore rouler, mais vous avez 2 mois pour réparer et faire la contre-visite. Passé ce délai, il faut repasser un contrôle complet, et le payer à nouveau.</p></li><li><div class="boutons">""" + tuile("danger", "Critique", "R", cls="rouge") + """</div><p><strong>Défaillance critique.</strong> Le contrôle ne vaut que pour le jour même : dès le lendemain, la voiture ne doit plus rouler tant qu'elle n'est pas réparée et repassée en contre-visite. Prévoyez donc de quoi rentrer.</p></li></ul>
+<h2>Les défauts qui reviennent le plus souvent</h2>
+<p>Les bilans publiés chaque année placent toujours les mêmes postes en tête des contre-visites : l'<strong>éclairage</strong> et les <strong>pneus</strong>, devant les freins. Environ une voiture sur cinq repart avec une contre-visite, et beaucoup de ces défauts se voient sans outil.</p>
+<ul class="reglages"><li><div class="boutons">""" + tuile("phare", "Feux", cls="neutre") + """</div><p><strong>Une ampoule grillée</strong> ou un phare mal réglé. Feux de croisement, de route, stop, clignotants, recul et éclairage de plaque : tout est testé.</p></li><li><div class="boutons">""" + tuile("pneu", "Pneus", cls="neutre") + tuile("usure", "Usure", cls="neutre") + """</div><p><strong>Des pneus trop usés</strong> (la limite légale est de 1,6 mm, repérée par les petits témoins dans les rainures), entaillés, ou différents sur un même essieu.</p></li><li><div class="boutons">""" + tuile("frein", "Freins", cls="neutre") + """</div><p><strong>Un freinage déséquilibré</strong> entre la gauche et la droite, ou un frein à main trop faible. C'est mesuré sur un banc : difficile à vérifier soi-même, mais un bruit ou une voiture qui tire au freinage doit alerter.</p></li><li><div class="boutons">""" + tuile("impact", "Pare-brise", cls="neutre") + tuile("essuie_glace", "Essuie-glaces", cls="neutre") + """</div><p><strong>Un impact dans le champ de vision</strong> du conducteur, des essuie-glaces qui laissent des traces, ou un lave-glace vide.</p></li><li><div class="boutons">""" + tuile("moteur", "Voyant moteur", cls="orange") + """</div><p><strong>Un voyant allumé</strong> au tableau de bord, notamment le voyant moteur : il annonce souvent un défaut de dépollution, contrôlée elle aussi.</p></li><li><div class="boutons">""" + tuile("ceinture", "Ceintures", cls="neutre") + """</div><p><strong>Une ceinture qui se bloque mal</strong> ou s'enroule mal, une plaque d'immatriculation illisible ou mal fixée.</p></li></ul>
+<h2>Dix minutes la veille</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("phare", "Feux", cls="neutre") + """</div><p><strong>Faites le tour des feux.</strong> Le soir, garé face à un mur ou une vitrine, allumez chaque feu et regardez le reflet. Pour les stops, demandez à quelqu'un d'appuyer sur la pédale.</p></li><li><div class="boutons">""" + tuile("pneu", "Pneus", cls="neutre") + """</div><p><strong>Regardez les pneus.</strong> Si la bande de roulement arrive au niveau des petits témoins d'usure, ils sont à changer avant le contrôle, pas après.</p></li><li><div class="boutons">""" + tuile("niveaux", "Niveaux", cls="neutre") + """</div><p><strong>Remplissez le lave-glace</strong> et vérifiez que les balais essuient sans laisser de traces.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Carte grise", cls="neutre") + """</div><p><strong>Prenez la carte grise</strong> et le procès-verbal du contrôle précédent : le centre en a besoin, et l'ancien PV aide à repérer les défauts déjà signalés.</p></li></ol>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, le contrôle technique a sa ligne dans les documents de chaque voiture : vous y notez sa date de fin de validité et vous photographiez le procès-verbal, qui reste à portée de main pour la contre-visite ou la vente. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
+<p>Le Check Day, la petite liste de vérifications de la semaine, passe justement par les postes qui font échouer le plus de contrôles : feux, pneus, essuie-glaces et niveaux. Fait régulièrement, il évite de les découvrir le jour de la visite.</p>
+<p class="sources">Sources : service-public.fr (contrôle technique d'une voiture), ministère de la Transition écologique et ministère de l'Économie pour la France ; DEKRA Maroc, Salama et plusieurs guides marocains pour la visite technique, consultés le 3 décembre 2026. Aucune page officielle marocaine n'a pu être lue directement : vérifiez auprès d'un centre agréé.</p>""",
+ "Contrôle technique", "Quand le faire, les résultats, et comment éviter la contre-visite.",
+ ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html", "essuie-glaces-quand-changer.html"], publie="2026-12-03")
+
 article("buee-pare-brise.html",
  "Buée sur le pare-brise : pourquoi couper la recirculation — Rodo",
  "En hiver, la buée se forme à l'intérieur du pare-brise. Couper la recirculation, mettre la clim et diriger l'air sur la vitre la fait partir plus vite. Et pourquoi le filtre d'habitacle compte.",
@@ -345,9 +376,9 @@ article("calendrier-entretien-voiture.html",
  f"""<div class="tbl"><table class="cartes"><thead><tr><th>Élément</th><th>Repère habituel</th><th>À savoir</th></tr></thead><tbody>{lignes}</tbody></table></div>
 <div class="note">Ces repères sont généraux. Chaque modèle a ses propres intervalles, indiqués dans son carnet d'entretien.</div>
 <h2>Les échéances qui ne sont pas mécaniques</h2>
-<p>Pensez aussi aux dates : assurance, visite technique, carte grise et, au Maroc, la <a href="vignette-maroc-2027.html">vignette à payer en janvier</a>. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""",
+<p>Pensez aussi aux dates : assurance, <a href="controle-technique.html">contrôle technique</a>, carte grise et, au Maroc, la <a href="vignette-maroc-2027.html">vignette à payer en janvier</a>. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""",
  "Calendrier d'entretien", "Quoi faire et quand, élément par élément.",
- ["vidange-quand-la-faire.html", "essuie-glaces-quand-changer.html", "vignette-maroc-2027.html"])
+ ["vidange-quand-la-faire.html", "controle-technique.html", "vignette-maroc-2027.html"])
 
 article("vendre-voiture-prouver-entretien.html",
  "Vendre sa voiture d'occasion : comment prouver son entretien — Rodo",
@@ -357,7 +388,7 @@ article("vendre-voiture-prouver-entretien.html",
  """<h2>Ce que cherche vraiment l'acheteur</h2>
 <p>Un acheteur d'occasion a peur de deux choses : la panne cachée et le kilométrage qui ne correspond pas à l'état de la voiture. Tout ce que vous pouvez montrer pour lever ces doutes améliore votre position quand vient le moment de négocier.</p>
 <h2>Les quatre preuves qui comptent</h2>
-<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "Historique", cls="neutre") + """</div><p><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</p></li><li><div class="boutons">""" + tuile("recu", "Factures", cls="neutre") + """</div><p><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</p></li><li><div class="boutons">""" + tuile("papiers", "Papiers", cls="neutre") + """</div><p><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, justificatif de visite technique et, au Maroc, reçu de la vignette.</p></li><li><div class="boutons">""" + tuile("compteur", "Kilométrage", cls="neutre") + """</div><p><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</p></li></ol>
+<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "Historique", cls="neutre") + """</div><p><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</p></li><li><div class="boutons">""" + tuile("recu", "Factures", cls="neutre") + """</div><p><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</p></li><li><div class="boutons">""" + tuile("papiers", "Papiers", cls="neutre") + """</div><p><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, <a href="controle-technique.html">contrôle technique</a> de moins de 6 mois en France et, au Maroc, reçu de la vignette.</p></li><li><div class="boutons">""" + tuile("compteur", "Kilométrage", cls="neutre") + """</div><p><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</p></li></ol>
 <h2>Le problème du carnet papier</h2>
 <p>Il se perd, se froisse, se tache, et personne ne peut vérifier qu'il est complet. Un dossier propre, daté et facile à lire rassure bien davantage.</p>
 <h2>Comment présenter le dossier</h2>
@@ -366,14 +397,14 @@ article("vendre-voiture-prouver-entretien.html",
 <h2>Comment Rodo vous aide</h2>
 <p>Rodo garde l'historique au fil de l'eau et génère en un geste un dossier PDF : entretiens, attestation de kilométrage, scans des documents. Le jour de la vente, il est déjà prêt.</p>""",
  "Vendre sa voiture d'occasion", "Comment prouver son entretien à l'acheteur.",
- ["vidange-quand-la-faire.html", "calendrier-entretien-voiture.html"], date="2026-10-14")
+ ["vidange-quand-la-faire.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-03")
 
 write_articles()
 
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-ordre = ["vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
+ordre = ["controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
          "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
 cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
