@@ -25,6 +25,59 @@ FONTS = '<link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="fon
 MAIL = "mohamedberrada31@gmail.com"
 MAIL_HTML = "".join(f"&#{ord(c)};" for c in MAIL)
 
+# ---------------------------------------------------------------------------------------------------------------
+# Pictogrammes des articles, dessinés au trait (viewBox 64 × 64) d'après les symboles courants des voitures : le lecteur
+# reconnaît le bouton ou le voyant de sa propre voiture. Les formes exactes varient selon les marques, ce que chaque
+# article rappelle sous les pictogrammes.
+# ---------------------------------------------------------------------------------------------------------------
+_CAISSE = '<path d="M6 42v-5c0-2.5 1.6-4.2 4-4.6l6-1.2 6.5-9.4c1-1.4 2.6-2.3 4.4-2.3h12.6c1.8 0 3.4.9 4.4 2.3l6.1 9.4 3.4.8c2 .5 3.6 2.3 3.6 4.4V42"/><path d="M6 42h52"/>'
+_PAREBRISE = '<path d="M8 46c15-6 33-6 48 0L50 20c-11-4-25-4-36 0z"/>'
+_DOC = '<path d="M16 6h22l10 10v42H16z"/><path d="M38 6v10h10"/>'
+PICTOS = {
+    "PICTO_RECIRC": _CAISSE + '<path d="M38 37.5c3-1.2 4.4-4 3.2-6.6-1.4-3.2-6-4.6-10.4-3.2-4.2 1.4-6.4 5-5 8"/><path d="M22.4 32.8l3.4 3.2 3.4-3.6"/>',
+    "PICTO_AIR": _CAISSE + '<path d="M2 20h12c4 0 6.5 2.2 7.6 6l2.6 9"/><path d="M20 33.2l4.4 3.6 3.6-4.4"/>',
+    "PICTO_CLIM": '<path d="M32 8v48M11.2 20l41.6 24M11.2 44l41.6-24"/><path d="M26 10.5l6 5 6-5M26 53.5l6-5 6 5M10 27.2l7.6-1.4-2.6-7.2M54 36.8l-7.6 1.4 2.6 7.2M15 45.2l2.6-7.2-7.6-1.4M49 18.8l-2.6 7.2 7.6 1.4"/>',
+    "PICTO_PAREBRISE": _PAREBRISE + '<path d="M22 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M32 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M42 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10"/><path d="M19 27l3-4.5 3 4.5M29 27l3-4.5 3 4.5M39 27l3-4.5 3 4.5"/>',
+    # Entretien
+    "huile": '<path d="M6 28h12v8H6z"/><path d="M18 26h24l16-6-14 18H18z"/><path d="M28 26v-5M24 21h8"/><path d="M57 30c-2.5 3.5-2.5 6 0 7s2.5-3.5 0-7z"/>',
+    "cle": '<path d="M42 8a13 13 0 0 0-12 17.5L9.5 46a5.2 5.2 0 0 0 7.4 7.4L37.5 33A13 13 0 0 0 55 21l-8 8-7-1.5L38.5 20.5l8-8A13 13 0 0 0 42 8z"/>',
+    "soleil": '<circle cx="32" cy="32" r="10"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/>',
+    "chaleur": '<path d="M27 12a5 5 0 0 1 10 0v26a10 10 0 1 1-10 0z"/><path d="M32 24v20"/><path d="M44 16h6M44 24h6M44 32h6"/>',
+    "traces": _PAREBRISE + '<path d="M16 42c5-9 12-14 22-15M22 43c4-7 10-10 18-11M30 44c3-4 7-6 12-7"/>',
+    "bruit": _PAREBRISE + '<path d="M34 43L20 25"/><path d="M42 26a6 6 0 0 1 0 8M47 22a12 12 0 0 1 0 16"/>',
+    "gouttes": _PAREBRISE + '<path d="M22 30c-2 3-2 5 0 6s2-3 0-6zM34 26c-2 3-2 5 0 6s2-3 0-6zM40 36c-2 3-2 5 0 6s2-3 0-6zM27 38c-2 3-2 5 0 6s2-3 0-6z"/>',
+    "carte_grise": _DOC + '<path d="M22 26h20M22 34h20M22 42h10"/><path d="M36 42h6"/>',
+    "paiement": '<path d="M21 6h22a4 4 0 0 1 4 4v44a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z"/><path d="M28 12h8"/><path d="M24 33l6 6 11-12"/>',
+    "recu": '<path d="M16 6h32v52l-5.3-4-5.3 4-5.4-4-5.3 4-5.4-4-5.3 4z"/><path d="M23 18h18M23 26h18M23 34h10"/><path d="M35 42h6"/>',
+    "historique": '<path d="M18 10h28v48H18z"/><path d="M26 6h12v8H26z"/><path d="M24 26h4M32 26h8M24 36h4M32 36h8M24 46h4M32 46h8"/>',
+    "papiers": _DOC + '<path d="M24 36l6 6 11-13"/>',
+    "compteur": '<path d="M10 46a22 22 0 1 1 44 0"/><path d="M32 46l11-13"/><circle cx="32" cy="46" r="2.5"/><path d="M15 32l4 2M32 24v4M49 32l-4 2"/><path d="M20 54h24"/>',
+    "pneu": '<circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="11"/><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4 4M45 45l4 4M15 49l4-4M45 19l4-4"/>',
+    "niveaux": '<path d="M32 6C24 18 16 27 16 37a16 16 0 0 0 32 0C48 27 40 18 32 6z"/><path d="M22 38h20"/>',
+    "filtre_air": '<path d="M8 18h48v28H8z"/><path d="M12 46l4-28 4 28 4-28 4 28 4-28 4 28 4-28 4 28 4-28 4 28"/>',
+    "ventilateur": '<circle cx="32" cy="32" r="4"/><path d="M32 28c-1-10 3-18 10-17 6 1 5 10-6 18M36 33c9-4 18-2 18 5s-9 7-17-2M29 35c-6 8-14 11-18 5s3-11 15-7"/>',
+    "frein": '<circle cx="30" cy="36" r="19"/><circle cx="30" cy="36" r="6"/><path d="M39 13a25 25 0 0 1 14 14"/><path d="M42 7a31 31 0 0 1 15 15"/>',
+    "liquide": '<path d="M26 8h12v6H26z"/><path d="M24 14h16l4 8v34H20V22z"/><path d="M20 38c4-3 8 3 12 0s8 3 12 0"/>',
+    "refroidissement": '<path d="M28 8a4 4 0 0 1 8 0v26a8 8 0 1 1-8 0z"/><path d="M36 16h6M36 24h6"/><path d="M6 52c4-3 8 3 13 0s8 3 13 0 8 3 13 0 8 3 13 0"/>',
+    "courroie": '<circle cx="20" cy="42" r="11"/><circle cx="46" cy="20" r="8"/><circle cx="20" cy="42" r="3"/><circle cx="46" cy="20" r="2.5"/><path d="M11 36L40 14M28 50l25-25"/>',
+    "batterie": '<path d="M8 20h48v34H8z"/><path d="M16 14h8v6M40 14h8v6"/><path d="M15 36h10M20 31v10M39 36h10"/>',
+    "essuie_glace": _PAREBRISE + '<path d="M32 46L16 26"/><path d="M14 30a24 24 0 0 1 30-8"/>',
+    "usure": '<path d="M18 6h28v52H18z"/><path d="M18 14l14 7 14-7M18 27l14 7 14-7M18 40l14 7 14-7"/>',
+}
+
+
+def tuile(cle, legende, etat="", cls="on"):
+    """Bouton ou voyant dessiné : `cls` vaut on (bouton allumé), off (éteint), rouge ou orange (témoin du tableau de bord),
+    ou neutre (simple pictogramme, sans voyant)."""
+    b = f"<b>{etat}</b>" if etat else ""
+    return (f'<figure class="bouton {cls}"><svg viewBox="0 0 64 64" aria-hidden="true">{PICTOS[cle]}</svg><i class="voyant"></i>'
+            f'<figcaption>{legende}{b}</figcaption></figure>')
+
+
+def mini(cle):
+    """Petit pictogramme en tête d'une ligne de tableau (calendrier d'entretien)."""
+    return f'<svg class="mini" viewBox="0 0 64 64" aria-hidden="true">{PICTOS[cle]}</svg>'
+
 PAGES = []          # articles déclarés par article(), écrits par write_articles() une fois tous connus (liens croisés)
 
 
@@ -184,9 +237,10 @@ article("vignette-maroc-2027.html",
 <h2>Quand la payer ?</h2>
 <ul><li><strong>Voiture déjà en circulation :</strong> du 1er au 31 janvier de chaque année.</li>
 <li><strong>Voiture neuve mise en circulation dans l'année :</strong> dans un délai qui court à partir de la carte grise. Renseignez-vous au moment de l'achat.</li></ul>
+<figure class="mois" aria-label="Janvier 2027 : paiement du 1er au 31"><figcaption><strong>Janvier 2027</strong><span>Paiement sans majoration</span></figcaption><div class="jours"><b>L</b><b>M</b><b>M</b><b>J</b><b>V</b><b>S</b><b>D</b><span class="vide"></span><span class="vide"></span><span class="vide"></span><span class="vide"></span><span class="ok">1</span><span class="ok">2</span><span class="ok">3</span><span class="ok">4</span><span class="ok">5</span><span class="ok">6</span><span class="ok">7</span><span class="ok">8</span><span class="ok">9</span><span class="ok">10</span><span class="ok">11</span><span class="ok">12</span><span class="ok">13</span><span class="ok">14</span><span class="ok">15</span><span class="ok">16</span><span class="ok">17</span><span class="ok">18</span><span class="ok">19</span><span class="ok">20</span><span class="ok">21</span><span class="ok">22</span><span class="ok">23</span><span class="ok">24</span><span class="ok">25</span><span class="ok">26</span><span class="ok">27</span><span class="ok">28</span><span class="ok">29</span><span class="ok">30</span><span class="ok fin">31</span></div><p class="apres">1er février : pénalité et majoration</p></figure>
 <p>Payer en retard coûte plus cher : une pénalité et une majoration s'ajoutent au montant. Leur calcul exact varie selon le retard ; le plus simple est de ne pas dépasser le 31 janvier.</p>
 <h2>Comment la payer ?</h2>
-<p>Le plus rapide est le paiement en ligne, sur le site officiel <a href="https://www.mavignette.ma">mavignette.ma</a> ou depuis l'application de votre banque, dès les premiers jours de janvier. Gardez ensuite le reçu : c'est lui qui prouve le paiement en cas de contrôle ou de vente de la voiture.</p>
+<ol class="reglages"><li><div class="boutons">""" + tuile("carte_grise", "Carte grise", cls="neutre") + """</div><p><strong>Prenez la carte grise.</strong> La puissance fiscale et le carburant qui y figurent fixent le montant.</p></li><li><div class="boutons">""" + tuile("paiement", "En ligne", cls="neutre") + """</div><p><strong>Payez en ligne,</strong> sur le site officiel <a href="https://www.mavignette.ma">mavignette.ma</a> ou depuis l'application de votre banque, dès les premiers jours de janvier.</p></li><li><div class="boutons">""" + tuile("recu", "Reçu", cls="neutre") + """</div><p><strong>Gardez le reçu.</strong> C'est lui qui prouve le paiement en cas de contrôle ou de vente de la voiture.</p></li></ol>
 <h2>Ne plus l'oublier</h2>
 <p>La vignette tombe toujours en janvier, au moment où l'on pense à tout sauf à la voiture. Notez la date, et gardez le reçu au même endroit que la carte grise et l'assurance.</p>
 <p>Dans Rodo, la vignette a sa ligne dans les documents de la voiture : la date limite du 31 janvier est proposée d'office, et vous pouvez photographier le reçu. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
@@ -194,16 +248,6 @@ article("vignette-maroc-2027.html",
  "Vignette 2027 au Maroc", "Montants, date limite du 31 janvier et paiement en ligne.",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
-
-# Pictogrammes des commandes de ventilation (formes courantes des tableaux de bord), dessinés au trait pour l'article
-# sur la buée : on reconnaît ainsi le bon bouton dans sa propre voiture.
-_CAISSE = '<path d="M6 42v-5c0-2.5 1.6-4.2 4-4.6l6-1.2 6.5-9.4c1-1.4 2.6-2.3 4.4-2.3h12.6c1.8 0 3.4.9 4.4 2.3l6.1 9.4 3.4.8c2 .5 3.6 2.3 3.6 4.4V42"/><path d="M6 42h52"/>'
-PICTOS = {
-    "PICTO_RECIRC": _CAISSE + '<path d="M38 37.5c3-1.2 4.4-4 3.2-6.6-1.4-3.2-6-4.6-10.4-3.2-4.2 1.4-6.4 5-5 8"/><path d="M22.4 32.8l3.4 3.2 3.4-3.6"/>',
-    "PICTO_AIR": _CAISSE + '<path d="M2 20h12c4 0 6.5 2.2 7.6 6l2.6 9"/><path d="M20 33.2l4.4 3.6 3.6-4.4"/>',
-    "PICTO_CLIM": '<path d="M32 8v48M11.2 20l41.6 24M11.2 44l41.6-24"/><path d="M26 10.5l6 5 6-5M26 53.5l6-5 6 5M10 27.2l7.6-1.4-2.6-7.2M54 36.8l-7.6 1.4 2.6 7.2M15 45.2l2.6-7.2-7.6-1.4M49 18.8l-2.6 7.2 7.6 1.4"/>',
-    "PICTO_PAREBRISE": '<path d="M8 46c15-6 33-6 48 0L50 20c-11-4-25-4-36 0z"/><path d="M22 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M32 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10M42 56c-3-4 3-7 0-11s3-7 0-11-3-6 0-10"/><path d="M19 27l3-4.5 3 4.5M29 27l3-4.5 3 4.5M39 27l3-4.5 3 4.5"/>',
-}
 
 article("buee-pare-brise.html",
  "Buée sur le pare-brise : pourquoi couper la recirculation — Rodo",
@@ -236,9 +280,13 @@ article("essuie-glaces-quand-changer.html",
  "Essuie-glaces : le soleil les use avant la pluie",
  "Des balais qui ont passé l'été dehors sont souvent déjà abîmés à la première pluie, même s'ils n'ont presque pas servi.",
  """<h2>Pourquoi ils s'usent sans servir</h2>
-<p>Le caoutchouc des balais vieillit à la chaleur et aux UV. Une voiture garée au soleil tout l'été retrouve en automne des balais durs et cassants, qui laissent des traces dès la première averse.</p>
+<ul class="reglages"><li><div class="boutons">""" + tuile("soleil", "UV", cls="orange") + tuile("chaleur", "Chaleur", cls="orange") + """</div><p>Le caoutchouc des balais vieillit à la chaleur et aux UV. Une voiture garée au soleil tout l'été retrouve en automne des balais durs et cassants, qui laissent des traces dès la première averse.</p></li></ul>
 <h2>Tous les combien les changer ?</h2>
 <p>En général, <strong>tous les 6 à 12 mois</strong>, selon le climat : plutôt une fois par an pour les fabricants et les clubs automobiles, plus souvent dans les régions chaudes et ensoleillées. Changez-les aussi sans attendre s'ils laissent des traces, font du bruit ou essuient mal.</p>
+<ul class="reglages signes">
+<li><div class="boutons">""" + tuile("traces", "Traces", cls="neutre") + """</div><p><strong>Des traces ou un voile</strong> restent sur la vitre après le passage du balai.</p></li>
+<li><div class="boutons">""" + tuile("bruit", "Bruit", cls="neutre") + """</div><p><strong>Le balai couine ou saute</strong> au lieu de glisser.</p></li>
+<li><div class="boutons">""" + tuile("gouttes", "Zones mouillées", cls="neutre") + """</div><p><strong>De l'eau reste par endroits :</strong> le caoutchouc ne touche plus toute la vitre.</p></li></ul>
 <h2>Le bon réflexe</h2>
 <p>Notez la date du changement : c'est le seul moyen de savoir, l'automne venu, s'ils ont fait leur temps. Dans Rodo, l'historique de la voiture garde la date, le kilométrage, le prix et la marque des balais, et « État des essuie-glaces » fait partie du check-day.</p>
 <p class="sources">Sources : Valeo (FAQ des balais Silencio), AAA (communiqué d'octobre 2021), Car Care Council. Consultées le 1er décembre 2026.</p>""",
@@ -261,6 +309,11 @@ article("vidange-quand-la-faire.html",
 <h2>Quand raccourcir l'intervalle</h2>
 <p>Certains usages fatiguent l'huile plus vite : petits trajets en ville où le moteur ne chauffe jamais complètement, embouteillages, grosse chaleur, routes poussiéreuses, remorquage. Dans ces cas, rapprochez la vidange, par exemple vers 7 500 à 10 000 km.</p>
 <div class="note">Ce sont des repères généraux. En cas de doute, demandez à votre garagiste ce que recommande le constructeur pour votre modèle.</div>
+<h2>Deux voyants à connaître</h2>
+<ul class="reglages">
+<li><div class="boutons">""" + tuile("huile", "Pression d'huile", cls="rouge") + """</div><p><strong>Burette rouge : arrêtez-vous.</strong> Elle signale une pression d'huile insuffisante. Arrêtez-vous dès que possible en sécurité et coupez le moteur : rouler ainsi peut l'abîmer gravement. Vérifiez le niveau, puis faites contrôler la voiture.</p></li>
+<li><div class="boutons">""" + tuile("cle", "Entretien", cls="orange") + """</div><p><strong>Clé : entretien à prévoir.</strong> Sur beaucoup de voitures, ce témoin ou un message rappelle la révision ou la vidange. Pas d'urgence, mais prenez rendez-vous.</p></li></ul>
+<p class="legende">Les pictogrammes et leurs couleurs varient un peu d'une voiture à l'autre ; le manuel de la vôtre les détaille.</p>
 <h2>Ne plus se tromper : tout noter, une fois</h2>
 <p>L'erreur la plus fréquente n'est pas de choisir le mauvais intervalle, c'est de ne pas savoir quand la dernière vidange a été faite. Notez à chaque passage au garage la date et le kilométrage, et gardez la photo de la facture. Vous saurez toujours où vous en êtes, et vous éviterez de payer deux fois pour rien.</p>""",
  "Vidange : à quel kilométrage ?", "Les repères, et quand raccourcir l'intervalle.",
@@ -278,7 +331,8 @@ CAL = [("Pression des pneus", "Une fois par mois, et avant un long trajet", "Mes
        ("Batterie", "4 à 5 ans en moyenne", "La forte chaleur l'use plus vite."),
        ("Balais d'essuie-glace", "6 à 12 mois selon le climat", "Le soleil les durcit même sans pluie."),
        ("Pneus", "Contrôle de l'usure et de l'âge", "Surveillez les témoins d'usure et les fissures.")]
-lignes = "".join(f'<tr><td data-label="Élément">{a}</td><td data-label="Repère habituel">{b}</td><td data-label="À savoir">{c}</td></tr>' for a, b, c in CAL)
+ICONES_CAL = {'Pression des pneus': 'pneu', 'Niveaux': 'niveaux', 'Huile moteur et filtre à huile': 'huile', 'Filtre à air': 'filtre_air', "Filtre d'habitacle": 'ventilateur', 'Plaquettes de frein': 'frein', 'Liquide de frein': 'liquide', 'Liquide de refroidissement': 'refroidissement', 'Courroie de distribution': 'courroie', 'Batterie': 'batterie', "Balais d'essuie-glace": 'essuie_glace', 'Pneus': 'usure'}
+lignes = "".join(f'<tr><td data-label="Élément"><span class="elt">{mini(ICONES_CAL[a])}{a}</span></td><td data-label="Repère habituel">{b}</td><td data-label="À savoir">{c}</td></tr>' for a, b, c in CAL)
 article("calendrier-entretien-voiture.html",
  "Calendrier d'entretien d'une voiture : quoi faire et quand — Rodo",
  "Un calendrier d'entretien simple : pneus, huile, filtres, freins, liquides, courroie, batterie, essuie-glaces. Les repères habituels pour ne rien oublier.",
@@ -299,10 +353,7 @@ article("vendre-voiture-prouver-entretien.html",
  """<h2>Ce que cherche vraiment l'acheteur</h2>
 <p>Un acheteur d'occasion a peur de deux choses : la panne cachée et le kilométrage qui ne correspond pas à l'état de la voiture. Tout ce que vous pouvez montrer pour lever ces doutes améliore votre position quand vient le moment de négocier.</p>
 <h2>Les quatre preuves qui comptent</h2>
-<ol><li><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</li>
-<li><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</li>
-<li><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, justificatif de visite technique et, au Maroc, reçu de la vignette.</li>
-<li><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</li></ol>
+<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "Historique", cls="neutre") + """</div><p><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</p></li><li><div class="boutons">""" + tuile("recu", "Factures", cls="neutre") + """</div><p><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</p></li><li><div class="boutons">""" + tuile("papiers", "Papiers", cls="neutre") + """</div><p><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, justificatif de visite technique et, au Maroc, reçu de la vignette.</p></li><li><div class="boutons">""" + tuile("compteur", "Kilométrage", cls="neutre") + """</div><p><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</p></li></ol>
 <h2>Le problème du carnet papier</h2>
 <p>Il se perd, se froisse, se tache, et personne ne peut vérifier qu'il est complet. Un dossier propre, daté et facile à lire rassure bien davantage.</p>
 <h2>Comment présenter le dossier</h2>
