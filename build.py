@@ -1,25 +1,196 @@
-import html
-STORE = "https://apps.apple.com/app/apple-store/id6810444787?pt=129434986&mt=8&ct=site"
-HEAD = """<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}">
-<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:type" content="article">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
-<header class="site"><div class="wrap"><a class="brand" href="index.html">Rodo<span>.</span></a><nav class="top"><a href="index.html">Conseils</a><a href="{store}">App Store</a></nav></div></header>
-<main><div class="wrap">"""
-CTA = """<div class="cta"><h2>Gardez tout ça sans y penser</h2>
-<p>Rodo est le carnet d'entretien de votre voiture : rappels au bon kilométrage, historique des pièces et des prix, dossier de vente PDF. Gratuit sur iPhone et iPad.</p>
-<a class="btn" href="{store}">Télécharger Rodo</a></div>"""
-FOOT = """</div></main><footer class="site"><div class="wrap">Rodo — carnet d'entretien automobile. <a href="{store}">Disponible sur l'App Store</a> · <a href="support.html">Assistance</a> · <a href="confidentialite.html">Confidentialité</a></div></footer></body></html>"""
+"""Générateur du site Rodo (https://simodi.github.io/rodo/) : toutes les pages HTML, le plan du site et la page 404.
 
-def page(fn, title, desc, h1, lede, body, cta=True):
-    out = HEAD.format(title=html.escape(title), desc=html.escape(desc), store=STORE)
-    out += f"<h1>{h1}</h1><p class=\"lede\">{lede}</p>{body}" + (CTA.format(store=STORE) if cta else "") + FOOT.format(store=STORE)
+Usage : python3 build.py   (puis python3 assets.py si les images changent)
+
+Ce que chaque page reçoit automatiquement (audit du 3 décembre 2026) :
+- adresse canonique, image de partage (WhatsApp, Facebook, X), icônes, bannière App Store de Safari sur iPhone ;
+- typographie française : espaces insécables avant « : ; ? ! », dans « » et dans les nombres (« 15 000 km » ne se
+  coupe plus en fin de ligne sur téléphone) — voir `fr()` ;
+- date de mise à jour et liens « À lire aussi » sur les articles ; données structurées (schema.org) pour Google ;
+- versions anglaises de l'assistance et de la confidentialité, liées par hreflang : la fiche App Store anglaise y renvoie.
+Les liens vers l'App Store portent la source de campagne « site » (voir marketing/canaux/liens_campagne.md).
+"""
+import html, json, re
+
+BASE = "https://simodi.github.io/rodo/"
+APP_ID = "6810444787"
+STORE = f"https://apps.apple.com/app/apple-store/id{APP_ID}?pt=129434986&mt=8&ct=site"
+MAJ = "2026-12-03"                      # date de mise à jour affichée sur les pages modifiées ce jour-là
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+# Polices hébergées sur le site (fonts/, licence OFL, téléchargées depuis Google Fonts le 3 décembre 2026) : plus aucune
+# requête vers Google à chaque visite (adresse IP du visiteur), et un affichage plus rapide. @font-face dans style.css.
+FONTS = '<link rel="preload" href="fonts/worksans.woff2" as="font" type="font/woff2" crossorigin>'
+# L'adresse de contact, encodée en entités HTML : lisible pour le visiteur, plus difficile à ramasser pour les robots à spam.
+MAIL = "mohamedberrada31@gmail.com"
+MAIL_HTML = "".join(f"&#{ord(c)};" for c in MAIL)
+
+PAGES = []          # articles déclarés par article(), écrits par write_articles() une fois tous connus (liens croisés)
+
+
+def date_fr(iso):
+    a, m, j = iso.split("-")
+    return f"{int(j)}{'er' if j == '01' else ''} {MOIS[int(m) - 1]} {a}"
+
+
+NBSP, NNBSP = " ", " "
+
+
+def fr(markup):
+    """Typographie française, appliquée au texte seulement (jamais à l'intérieur des balises ni des attributs)."""
+    def texte(t):
+        t = re.sub(r" ([:;?!»])", lambda m: (NBSP if m.group(1) in ":»" else NNBSP) + m.group(1), t)
+        t = t.replace("« ", "«" + NBSP)
+        t = re.sub(r"(\d) (\d{3})\b", r"\1" + NNBSP + r"\2", t)
+        t = re.sub(r"(\d) (\d{3})\b", r"\1" + NNBSP + r"\2", t)          # deux passes : « 1 000 000 »
+        t = re.sub(r"(\d) (km|DH|CV|ans?|mois|h)\b", r"\1" + NBSP + r"\2", t)
+        t = t.replace(" %", NNBSP + "%")
+        return t
+    parts = re.split(r"(<[^>]+>)", markup)
+    return "".join(p if p.startswith("<") else texte(p) for p in parts)
+
+
+def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
+    url = BASE + ("" if fn == "index.html" else fn)
+    alt_links = ""
+    if alt:   # alt = {"fr": "support.html", "en": "support-en.html"}
+        alt_links = "".join(f'<link rel="alternate" hreflang="{l}" href="{BASE + f}">' for l, f in alt.items())
+        alt_links += f'<link rel="alternate" hreflang="x-default" href="{BASE + alt["fr"]}">'
+    ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
+    e = html.escape
+    return f"""<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">{alt_links}
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{og_type}">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="{'fr_FR' if lang == 'fr' else 'en_GB'}"><meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id={APP_ID}"><meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+{FONTS}<link rel="stylesheet" href="style.css">{ld}</head><body>"""
+
+
+def header(lang="fr", switch=None):
+    conseils = "Conseils" if lang == "fr" else "Car tips (FR)"
+    sw = f'<a href="{switch[1]}" hreflang="{switch[0]}" lang="{switch[0]}">{"English" if switch[0] == "en" else "Français"}</a>' if switch else ""
+    return (f'<header class="site"><div class="wrap"><a class="brand" href="index.html">Rodo<span>.</span></a>'
+            f'<nav class="top"><a href="index.html">{conseils}</a>{sw}<a href="{STORE}">App Store</a></nav></div></header><main><div class="wrap">')
+
+
+def footer(lang="fr"):
+    if lang == "en":
+        return (f'</div></main><footer class="site"><div class="wrap">Rodo — car maintenance log. <a href="{STORE}">Available on the App Store</a> · '
+                f'<a href="support-en.html">Support</a> · <a href="privacy.html">Privacy</a></div></footer></body></html>')
+    return (f'</div></main><footer class="site"><div class="wrap">Rodo — carnet d\'entretien automobile. <a href="{STORE}">Disponible sur l\'App Store</a> · '
+            f'<a href="support.html">Assistance</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="mentions-legales.html">Mentions légales</a></div></footer></body></html>')
+
+
+CTA = f"""<div class="cta"><h2>Gardez tout ça sans y penser</h2>
+<p>Rodo est le carnet d'entretien de votre voiture : rappels d'entretien, historique des pièces et des prix, dépenses par poste, documents scannés et dossier de vente PDF. Gratuit sur iPhone et iPad.</p>
+<a class="btn" href="{STORE}">Télécharger Rodo</a></div>"""
+
+# Articles : fichier → (titre court, résumé) ; sert aux cartes de l'accueil et aux liens « À lire aussi ».
+ARTICLES = {}
+
+
+def article(fn, title, desc, h1, lede, body, short, summary, related, date=MAJ, publie="2026-10-01"):
+    ARTICLES[fn] = (short, summary)
+    jsonld = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc,
+              "datePublished": publie, "dateModified": date, "inLanguage": "fr",
+              "author": {"@type": "Organization", "name": "Rodo"}, "publisher": {"@type": "Organization", "name": "Rodo"},
+              "image": BASE + "og-image.jpg", "mainEntityOfPage": BASE + fn}
+    PAGES.append((fn, date, related, h1, lede, body, title, desc, jsonld))
+
+
+def write_articles():
+    for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
+        liens = "".join(f'<a class="card" href="{r}"><strong>{ARTICLES[r][0]}</strong><span>{ARTICLES[r][1]}</span></a>' for r in related)
+        out = (head(fn, title, desc, jsonld=jsonld) + header() +
+               fr(f'<h1>{h1}</h1><p class="meta">Mis à jour le {date_fr(date)}</p><p class="lede">{lede}</p>{body}') +
+               fr(CTA) + f'<h2 class="also">À lire aussi</h2><div class="cards">{fr(liens)}</div>' + footer())
+        open(fn, "w", encoding="utf-8").write(out)
+        SITEMAP.append((fn, date))
+
+
+def PAGES_ARTICLES():
+    return [p for p in PAGES if p[0] in ARTICLES]
+
+
+SITEMAP = []
+
+
+def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, date=MAJ):
+    out = head(fn, title, desc, lang=lang, alt=alt, og_type="website") + header(lang, switch) + \
+          (fr(f'<h1>{h1}</h1><p class="lede">{lede}</p>{body}') if lang == "fr" else f'<h1>{h1}</h1><p class="lede">{lede}</p>{body}') + footer(lang)
     open(fn, "w", encoding="utf-8").write(out)
+    SITEMAP.append((fn, date))
 
-page("vidange-quand-la-faire.html",
+
+# ---------------------------------------------------------------------------------------------------------------
+# Articles
+# ---------------------------------------------------------------------------------------------------------------
+
+article("vignette-maroc-2027.html",
+ "Vignette 2027 au Maroc : montants, date limite et paiement — Rodo",
+ "Vignette 2027 au Maroc : à payer du 1er au 31 janvier. Les montants selon la puissance fiscale et le carburant, comment payer en ligne, et comment ne plus l'oublier.",
+ "Vignette 2027 au Maroc : montants, date limite et paiement",
+ "La vignette (taxe spéciale annuelle sur les véhicules) se paie chaque année en janvier. Voici les repères pour la payer à temps, sans file d'attente.",
+ """<div class="note"><strong>À retenir :</strong> paiement du 1er au 31 janvier 2027. Après cette date, une majoration s'applique.</div>
+<h2>Combien coûte la vignette ?</h2>
+<p>Le montant dépend de deux informations écrites sur votre carte grise : la <strong>puissance fiscale</strong> (en chevaux fiscaux, CV) et le <strong>carburant</strong>. Voici le barème appliqué ces dernières années pour une voiture de particulier :</p>
+<div class="tbl"><table class="cartes"><thead><tr><th>Puissance fiscale</th><th>Essence</th><th>Diesel</th></tr></thead><tbody>
+<tr><td data-label="Puissance">Moins de 8 CV</td><td data-label="Essence">350 DH</td><td data-label="Diesel">700 DH</td></tr>
+<tr><td data-label="Puissance">8 à 10 CV</td><td data-label="Essence">650 DH</td><td data-label="Diesel">1 500 DH</td></tr>
+<tr><td data-label="Puissance">11 à 14 CV</td><td data-label="Essence">3 000 DH</td><td data-label="Diesel">6 000 DH</td></tr>
+<tr><td data-label="Puissance">15 CV et plus</td><td data-label="Essence">8 000 DH</td><td data-label="Diesel">20 000 DH</td></tr>
+</tbody></table></div>
+<p>Les voitures 100 % électriques en sont exonérées. Pour les hybrides, les informations publiées se contredisent : vérifiez votre cas sur le site officiel avant de payer.</p>
+<div class="note">Le barème peut changer avec la loi de finances. Le montant exact de votre voiture s'affiche au moment du paiement sur le site officiel : c'est lui qui fait foi.</div>
+<h2>Quand la payer ?</h2>
+<ul><li><strong>Voiture déjà en circulation :</strong> du 1er au 31 janvier de chaque année.</li>
+<li><strong>Voiture neuve mise en circulation dans l'année :</strong> dans un délai qui court à partir de la carte grise. Renseignez-vous au moment de l'achat.</li></ul>
+<p>Payer en retard coûte plus cher : une pénalité et une majoration s'ajoutent au montant. Leur calcul exact varie selon le retard ; le plus simple est de ne pas dépasser le 31 janvier.</p>
+<h2>Comment la payer ?</h2>
+<p>Le plus rapide est le paiement en ligne, sur le site officiel <a href="https://www.mavignette.ma">mavignette.ma</a> ou depuis l'application de votre banque, dès les premiers jours de janvier. Gardez ensuite le reçu : c'est lui qui prouve le paiement en cas de contrôle ou de vente de la voiture.</p>
+<h2>Ne plus l'oublier</h2>
+<p>La vignette tombe toujours en janvier, au moment où l'on pense à tout sauf à la voiture. Notez la date, et gardez le reçu au même endroit que la carte grise et l'assurance.</p>
+<p>Dans Rodo, la vignette a sa ligne dans les documents de la voiture : la date limite du 31 janvier est proposée d'office, et vous pouvez photographier le reçu. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
+<p class="sources">Sources : barème et dates recoupés sur plusieurs guides marocains (O'Voiture, Wafir, Virage, Infopratique) et le site officiel mavignette.ma, consultés le 3 décembre 2026. La page de la Direction générale des impôts n'a pas pu être lue directement.</p>""",
+ "Vignette 2027 au Maroc", "Montants, date limite du 31 janvier et paiement en ligne.",
+ ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
+
+article("buee-pare-brise.html",
+ "Buée sur le pare-brise : pourquoi couper la recirculation — Rodo",
+ "En hiver, la buée se forme à l'intérieur du pare-brise. Couper la recirculation, mettre la clim et diriger l'air sur la vitre la fait partir plus vite. Et pourquoi le filtre d'habitacle compte.",
+ "Buée sur le pare-brise : coupez la recirculation",
+ "En hiver, la buée ne vient pas de dehors : elle se forme à l'intérieur de la vitre. Comprendre pourquoi permet de la faire partir beaucoup plus vite.",
+ """<h2>D'où vient la buée ?</h2>
+<p>L'air de l'habitacle est chaud et chargé d'humidité : votre respiration, des vêtements mouillés, un tapis humide. Quand il touche un pare-brise refroidi par l'air extérieur, cette humidité se dépose sur la vitre en fines gouttes.</p>
+<h2>Le bon réglage</h2>
+<ol><li><strong>Coupez la recirculation.</strong> En recirculation, la voiture fait tourner le même air humide en boucle. L'air extérieur, plus sec, désembue plus vite.</li>
+<li><strong>Mettez la clim.</strong> Même en hiver : la climatisation assèche l'air. Sur beaucoup de voitures, le mode désembuage l'enclenche tout seul.</li>
+<li><strong>Dirigez l'air sur la vitre</strong>, chauffage et ventilation au maximum au début.</li></ol>
+<h2>Si la buée revient sans cesse</h2>
+<p>Un <strong>filtre d'habitacle encrassé</strong> freine le débit d'air et entretient la buée. Il se change en général environ une fois par an ; l'intervalle exact figure dans le carnet de votre voiture. Une buée persistante peut aussi venir d'un tapis mouillé ou d'une évacuation d'eau bouchée au pied du pare-brise : demandez à votre garagiste.</p>
+<p>Dans Rodo, le filtre d'habitacle a sa place dans la frise d'entretien de votre voiture : vous voyez quand il a été changé et quand il est dû.</p>
+<p class="sources">Sources : AAA (club automobile américain, page « The Best Ways To Defog Your Vehicle's Windows ») ; Protégez-vous (Québec) et Roole pour les réglages ; Sudradio, citant Bosch et Valeo, pour le filtre d'habitacle. Consultées le 3 décembre 2026.</p>""",
+ "Buée sur le pare-brise", "Pourquoi couper la recirculation, et le bon réglage.",
+ ["essuie-glaces-quand-changer.html", "calendrier-entretien-voiture.html"], publie="2026-12-03")
+
+article("essuie-glaces-quand-changer.html",
+ "Essuie-glaces : quand les changer ? Le soleil les use avant la pluie — Rodo",
+ "Le soleil et la chaleur durcissent le caoutchouc des balais d'essuie-glace, même quand il ne pleut pas. En général, on les change tous les 6 à 12 mois, selon le climat.",
+ "Essuie-glaces : le soleil les use avant la pluie",
+ "Des balais qui ont passé l'été dehors sont souvent déjà abîmés à la première pluie, même s'ils n'ont presque pas servi.",
+ """<h2>Pourquoi ils s'usent sans servir</h2>
+<p>Le caoutchouc des balais vieillit à la chaleur et aux UV. Une voiture garée au soleil tout l'été retrouve en automne des balais durs et cassants, qui laissent des traces dès la première averse.</p>
+<h2>Tous les combien les changer ?</h2>
+<p>En général, <strong>tous les 6 à 12 mois</strong>, selon le climat : plutôt une fois par an pour les fabricants et les clubs automobiles, plus souvent dans les régions chaudes et ensoleillées. Changez-les aussi sans attendre s'ils laissent des traces, font du bruit ou essuient mal.</p>
+<h2>Le bon réflexe</h2>
+<p>Notez la date du changement : c'est le seul moyen de savoir, l'automne venu, s'ils ont fait leur temps. Dans Rodo, l'historique de la voiture garde la date, le kilométrage, le prix et la marque des balais, et « État des essuie-glaces » fait partie du check-day.</p>
+<p class="sources">Sources : Valeo (FAQ des balais Silencio), AAA (communiqué d'octobre 2021), Car Care Council. Consultées le 1er décembre 2026.</p>""",
+ "Essuie-glaces : quand les changer ?", "Le soleil les use avant la pluie : les repères.",
+ ["buee-pare-brise.html", "calendrier-entretien-voiture.html"], publie="2026-12-01")
+
+article("vidange-quand-la-faire.html",
  "Vidange : à quel kilométrage et tous les combien de temps ? — Rodo",
  "Les repères pour savoir quand faire la vidange de sa voiture : kilométrage, durée, usage en ville ou par forte chaleur, et comment ne plus l'oublier.",
  "Vidange : à quel kilométrage, et tous les combien de temps ?",
@@ -36,31 +207,36 @@ page("vidange-quand-la-faire.html",
 <p>Certains usages fatiguent l'huile plus vite : petits trajets en ville où le moteur ne chauffe jamais complètement, embouteillages, grosse chaleur, routes poussiéreuses, remorquage. Dans ces cas, rapprochez la vidange, par exemple vers 7 500 à 10 000 km.</p>
 <div class="note">Ce sont des repères généraux. En cas de doute, demandez à votre garagiste ce que recommande le constructeur pour votre modèle.</div>
 <h2>Ne plus se tromper : tout noter, une fois</h2>
-<p>L'erreur la plus fréquente n'est pas de choisir le mauvais intervalle, c'est de ne pas savoir quand la dernière vidange a été faite. Notez à chaque passage au garage la date et le kilométrage, et gardez la photo de la facture. Vous saurez toujours où vous en êtes, et vous éviterez de payer deux fois pour rien.</p>""")
+<p>L'erreur la plus fréquente n'est pas de choisir le mauvais intervalle, c'est de ne pas savoir quand la dernière vidange a été faite. Notez à chaque passage au garage la date et le kilométrage, et gardez la photo de la facture. Vous saurez toujours où vous en êtes, et vous éviterez de payer deux fois pour rien.</p>""",
+ "Vidange : à quel kilométrage ?", "Les repères, et quand raccourcir l'intervalle.",
+ ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], date="2026-10-14")
 
-page("calendrier-entretien-voiture.html",
+CAL = [("Pression des pneus", "Une fois par mois, et avant un long trajet", "Mesurez à froid, jamais juste après avoir roulé."),
+       ("Niveaux", "Une fois par mois", "Huile, liquide de refroidissement, lave-glace."),
+       ("Huile moteur et filtre à huile", "10 000 à 15 000 km, ou 1 an", "Plus souvent en ville, par forte chaleur ou sur routes poussiéreuses."),
+       ("Filtre à air", "15 000 à 30 000 km", "Plus tôt si vous roulez dans la poussière."),
+       ("Filtre d'habitacle", "1 an environ", "Il influence l'air, la climatisation et le désembuage."),
+       ("Plaquettes de frein", "Contrôle à chaque révision", "Le remplacement dépend de l'usure et de votre conduite."),
+       ("Liquide de frein", "Tous les 2 ans environ", "Il absorbe l'humidité avec le temps."),
+       ("Liquide de refroidissement", "Selon constructeur, souvent 4 à 5 ans", "Vérifiez le niveau régulièrement l'été."),
+       ("Courroie de distribution", "Selon constructeur, souvent entre 100 000 et 150 000 km ou 5 à 10 ans", "Ne la repoussez jamais : sa casse peut détruire le moteur."),
+       ("Batterie", "4 à 5 ans en moyenne", "La forte chaleur l'use plus vite."),
+       ("Balais d'essuie-glace", "6 à 12 mois selon le climat", "Le soleil les durcit même sans pluie."),
+       ("Pneus", "Contrôle de l'usure et de l'âge", "Surveillez les témoins d'usure et les fissures.")]
+lignes = "".join(f'<tr><td data-label="Élément">{a}</td><td data-label="Repère habituel">{b}</td><td data-label="À savoir">{c}</td></tr>' for a, b, c in CAL)
+article("calendrier-entretien-voiture.html",
  "Calendrier d'entretien d'une voiture : quoi faire et quand — Rodo",
- "Un calendrier d'entretien simple : pneus, huile, filtres, freins, liquides, courroie, batterie. Les repères habituels pour ne rien oublier.",
+ "Un calendrier d'entretien simple : pneus, huile, filtres, freins, liquides, courroie, batterie, essuie-glaces. Les repères habituels pour ne rien oublier.",
  "Calendrier d'entretien d'une voiture : quoi faire, et quand",
  "Un tableau de repères pour ne rien oublier. Les chiffres sont indicatifs : le carnet de votre voiture prime toujours.",
- """<div class="tbl"><table><thead><tr><th>Élément</th><th>Repère habituel</th><th>À savoir</th></tr></thead><tbody>
-<tr><td>Pression des pneus</td><td>Une fois par mois, et avant un long trajet</td><td>Mesurez à froid, jamais juste après avoir roulé.</td></tr>
-<tr><td>Niveaux</td><td>Une fois par mois</td><td>Huile, liquide de refroidissement, lave-glace.</td></tr>
-<tr><td>Huile moteur et filtre à huile</td><td>10 000 à 15 000 km, ou 1 an</td><td>Plus souvent en ville, par forte chaleur ou sur routes poussiéreuses.</td></tr>
-<tr><td>Filtre à air</td><td>15 000 à 30 000 km</td><td>Plus tôt si vous roulez dans la poussière.</td></tr>
-<tr><td>Filtre d'habitacle</td><td>1 an environ</td><td>Il influence l'air et la climatisation.</td></tr>
-<tr><td>Plaquettes de frein</td><td>Contrôle à chaque révision</td><td>Le remplacement dépend de l'usure et de votre conduite.</td></tr>
-<tr><td>Liquide de frein</td><td>Tous les 2 ans environ</td><td>Il absorbe l'humidité avec le temps.</td></tr>
-<tr><td>Liquide de refroidissement</td><td>Selon constructeur, souvent 4 à 5 ans</td><td>Vérifiez le niveau régulièrement l'été.</td></tr>
-<tr><td>Courroie de distribution</td><td>Selon constructeur, souvent entre 100 000 et 150 000 km ou 5 à 10 ans</td><td>Ne la repoussez jamais : sa casse peut détruire le moteur.</td></tr>
-<tr><td>Batterie</td><td>4 à 5 ans en moyenne</td><td>La forte chaleur l'use plus vite.</td></tr>
-<tr><td>Pneus</td><td>Contrôle de l'usure et de l'âge</td><td>Surveillez les témoins d'usure et les fissures.</td></tr>
-</tbody></table></div>
+ f"""<div class="tbl"><table class="cartes"><thead><tr><th>Élément</th><th>Repère habituel</th><th>À savoir</th></tr></thead><tbody>{lignes}</tbody></table></div>
 <div class="note">Ces repères sont généraux. Chaque modèle a ses propres intervalles, indiqués dans son carnet d'entretien.</div>
 <h2>Les échéances qui ne sont pas mécaniques</h2>
-<p>Pensez aussi aux dates : assurance, contrôle technique, carte grise. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""")
+<p>Pensez aussi aux dates : assurance, visite technique, carte grise et, au Maroc, la <a href="vignette-maroc-2027.html">vignette à payer en janvier</a>. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""",
+ "Calendrier d'entretien", "Quoi faire et quand, élément par élément.",
+ ["vidange-quand-la-faire.html", "essuie-glaces-quand-changer.html", "vignette-maroc-2027.html"])
 
-page("vendre-voiture-prouver-entretien.html",
+article("vendre-voiture-prouver-entretien.html",
  "Vendre sa voiture d'occasion : comment prouver son entretien — Rodo",
  "Ce que demande un acheteur d'occasion et comment montrer que votre voiture a été bien entretenue : historique daté, factures, papiers à jour, kilométrage cohérent.",
  "Vendre sa voiture d'occasion : comment prouver son entretien",
@@ -70,7 +246,7 @@ page("vendre-voiture-prouver-entretien.html",
 <h2>Les quatre preuves qui comptent</h2>
 <ol><li><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</li>
 <li><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</li>
-<li><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, justificatif de contrôle technique.</li>
+<li><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, justificatif de visite technique et, au Maroc, reçu de la vignette.</li>
 <li><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</li></ol>
 <h2>Le problème du carnet papier</h2>
 <p>Il se perd, se froisse, se tache, et personne ne peut vérifier qu'il est complet. Un dossier propre, daté et facile à lire rassure bien davantage.</p>
@@ -78,20 +254,54 @@ page("vendre-voiture-prouver-entretien.html",
 <p>Mettez-le dans l'annonce plutôt que d'attendre qu'on vous le demande. Une annonce qui annonce « historique complet disponible » attire des acheteurs plus sérieux et fait gagner du temps aux deux côtés.</p>
 <div class="note">Pour les formalités administratives de la vente elle-même, renseignez-vous auprès des services compétents : elles peuvent évoluer.</div>
 <h2>Comment Rodo vous aide</h2>
-<p>Rodo garde l'historique au fil de l'eau et génère en un tap un dossier PDF : entretiens, attestation de kilométrage, scans des documents. Le jour de la vente, il est déjà prêt.</p>""")
+<p>Rodo garde l'historique au fil de l'eau et génère en un geste un dossier PDF : entretiens, attestation de kilométrage, scans des documents. Le jour de la vente, il est déjà prêt.</p>""",
+ "Vendre sa voiture d'occasion", "Comment prouver son entretien à l'acheteur.",
+ ["vidange-quand-la-faire.html", "calendrier-entretien-voiture.html"], date="2026-10-14")
 
+write_articles()
 
-page("support.html",
- "Assistance — Rodo",
+# ---------------------------------------------------------------------------------------------------------------
+# Accueil : l'app d'abord (captures de la 1.6), puis les conseils
+# ---------------------------------------------------------------------------------------------------------------
+ordre = ["vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
+         "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
+cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
+app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
+          "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
+          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
+          "description": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF."}
+index = (head("index.html", "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
+              "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
+              jsonld=app_ld, og_type="website") + header() + fr(f"""
+<section class="hero"><div><h1>Le carnet d'entretien de votre voiture.</h1>
+<p class="lede">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main. Gratuit sur iPhone et iPad, sans compte ni publicité.</p>
+<a class="btn" href="{STORE}">Télécharger sur l'App Store</a></div></section>
+<div class="shots"><img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" loading="eager">
+<img src="img/historique.jpg" alt="Historique des entretiens avec les dépenses de l'année et des douze derniers mois" width="300" height="652" loading="lazy">
+<img src="img/documents.jpg" alt="Documents de la voiture : assurance, carte grise et visite technique, avec leurs dates" width="300" height="652" loading="lazy"></div>
+<ul class="features"><li><strong>Rappels d'entretien</strong> calculés sur votre kilométrage.</li>
+<li><strong>Historique et dépenses</strong> : chaque pièce, son prix, le total par poste.</li>
+<li><strong>Papiers scannés</strong> : carte grise, assurance, visite technique, vignette, protégés par Face ID.</li>
+<li><strong>Dossier de vente PDF</strong> en un geste, pour rassurer l'acheteur.</li>
+<li><strong>Vos données restent sur votre téléphone.</strong> La synchronisation iCloud est facultative.</li></ul>
+<h2>Conseils d'entretien</h2><p class="lede">Des repères clairs pour entretenir sa voiture, sans jargon.</p>
+<div class="cards">{cartes}</div>""") + footer())
+open("index.html", "w", encoding="utf-8").write(index)
+SITEMAP.append(("index.html", MAJ))
+
+# ---------------------------------------------------------------------------------------------------------------
+# Assistance, confidentialité (FR + EN), mentions légales, 404
+# ---------------------------------------------------------------------------------------------------------------
+simple("support.html", "Assistance — Rodo",
  "Besoin d'aide avec Rodo ? Contact, sauvegarde du garage, synchronisation iCloud et questions fréquentes.",
  "De l'aide pour votre garage.",
  "Rodo est un carnet d'entretien qui vit sur votre téléphone. Si quelque chose coince, deux minutes suffisent en général pour le résoudre.",
- """<h2>Nous contacter</h2>
-<div class="note"><strong>mohamedberrada31@gmail.com</strong><br>Décrivez le souci, avec le modèle de votre iPhone et la version de Rodo (visible dans Réglages → À propos).<br><br><a class="btn" href="mailto:mohamedberrada31@gmail.com?subject=Assistance%20Rodo">Écrire un email</a></div>
-<ul><li>Une réponse arrive en général sous 48h.</li><li>Une capture d'écran aide presque toujours à comprendre plus vite.</li></ul>
+ f"""<h2>Nous contacter</h2>
+<div class="note"><strong>{MAIL_HTML}</strong><br>Décrivez le souci, avec le modèle de votre iPhone et la version de Rodo (visible dans Réglages → À propos).<br><br><a class="btn" href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;{MAIL_HTML}?subject=Assistance%20Rodo">Écrire un email</a></div>
+<ul><li>Une réponse arrive en général sous 48 h.</li><li>Une capture d'écran aide presque toujours à comprendre plus vite.</li></ul>
 <h2>Questions fréquentes</h2>
 <h3>Comment sauvegarder mon garage ?</h3>
-<p>Depuis l'écran principal, ouvrez <code>Réglages → Compte &amp; sauvegarde</code> et touchez « Exporter ». Un fichier reprenant tout votre garage (voitures, historique, documents) est généré, à conserver où vous voulez.</p>
+<p>Depuis l'écran principal, ouvrez <code>Réglages → Compte &amp; sauvegarde</code> et touchez « Exporter le garage ». Un fichier reprenant tout votre garage (voitures, historique, documents) est généré, à conserver où vous voulez.</p>
 <h3>Comment retrouver mon garage sur un autre appareil ?</h3>
 <p>Depuis <code>Réglages → Compte &amp; sauvegarde</code>, connectez-vous avec Apple. C'est entièrement facultatif : vos données se synchronisent alors via votre propre espace iCloud, jamais via un serveur de l'app.</p>
 <h3>Rodo fonctionne-t-il sans connexion internet ?</h3>
@@ -100,14 +310,33 @@ page("support.html",
 <p>Ouvrez l'écran Check-day, puis le menu <code>···</code> en haut à droite → « Personnaliser » : vous y choisissez le jour et les éléments à vérifier.</p>
 <h3>J'ai supprimé une voiture par erreur, puis-je la récupérer ?</h3>
 <p>Seule une sauvegarde exportée au préalable permet de la restaurer — voir la première question. Sans export, la suppression est définitive.</p>""",
- cta=False)
+ alt={"fr": "support.html", "en": "support-en.html"}, switch=("en", "support-en.html"))
 
-page("confidentialite.html",
- "Politique de confidentialité — Rodo",
- "Politique de confidentialité de Rodo : données locales par défaut, synchronisation iCloud facultative, autorisations demandées.",
+simple("support-en.html", "Support — Rodo",
+ "Need help with Rodo? Contact, backing up your garage, iCloud sync and frequently asked questions.",
+ "Help for your garage.",
+ "Rodo is a car maintenance log that lives on your phone. If something isn't working, it usually takes two minutes to fix.",
+ f"""<h2>Contact us</h2>
+<div class="note"><strong>{MAIL_HTML}</strong><br>Describe the problem, with your iPhone model and your Rodo version (shown in Settings → About).<br><br><a class="btn" href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;{MAIL_HTML}?subject=Rodo%20support">Send an email</a></div>
+<ul><li>We usually reply within 48 hours.</li><li>A screenshot almost always helps us understand faster.</li></ul>
+<h2>Frequently asked questions</h2>
+<h3>How do I back up my garage?</h3>
+<p>From the main screen, open <code>Settings → Account &amp; backup</code> and tap “Export the garage”. A file containing your whole garage (cars, history, documents) is created, to keep wherever you like.</p>
+<h3>How do I get my garage on another device?</h3>
+<p>In <code>Settings → Account &amp; backup</code>, sign in with Apple. It is entirely optional: your data then syncs through your own iCloud storage, never through a server run by the app.</p>
+<h3>Does Rodo work offline?</h3>
+<p>Yes, completely. A connection is only needed if you turn on iCloud sync between devices.</p>
+<h3>How do I change the day of the weekly check-day?</h3>
+<p>Open the Check-day screen, then the <code>···</code> menu at the top right → “Customize”: choose the day and the items to check.</p>
+<h3>I deleted a car by mistake. Can I get it back?</h3>
+<p>Only a backup exported beforehand can restore it (see the first question). Without an export, deletion is permanent.</p>""",
+ lang="en", alt={"fr": "support.html", "en": "support-en.html"}, switch=("fr", "support.html"))
+
+simple("confidentialite.html", "Politique de confidentialité — Rodo",
+ "Politique de confidentialité de Rodo : données locales par défaut, synchronisation iCloud facultative, autorisations demandées, Face ID.",
  "Politique de confidentialité",
- "Dernière mise à jour · 13 septembre 2026",
- """<div class="note"><strong>Par défaut, rien ne quitte votre téléphone.</strong> Voitures, historique d'entretien, documents et photos restent uniquement dans l'app, sur cet appareil.</div>
+ f"Dernière mise à jour · {date_fr(MAJ)}",
+ f"""<div class="note"><strong>Par défaut, rien ne quitte votre téléphone.</strong> Voitures, historique d'entretien, documents et photos restent uniquement dans l'app, sur cet appareil.</div>
 <h2>Données locales</h2>
 <p>Sans connexion à un compte, Rodo fonctionne entièrement en local : aucune donnée n'est envoyée où que ce soit, ni vers un serveur de l'éditeur, ni vers un tiers. Désinstaller l'app sans avoir exporté de sauvegarde efface ces données définitivement — c'est pour cette raison que Rodo propose un export manuel (<code>Réglages → Compte &amp; sauvegarde</code>).</p>
 <h2>Synchronisation iCloud (facultative)</h2>
@@ -115,20 +344,68 @@ page("confidentialite.html",
 <p>Vous pouvez vous déconnecter à tout moment. Vos données restent alors sur l'appareil ; seule la synchronisation future s'arrête.</p>
 <h2>Autorisations demandées</h2>
 <p>Chacune de ces autorisations sert uniquement à la fonctionnalité correspondante, et peut être refusée sans empêcher le reste de l'app de fonctionner :</p>
-<ul><li><strong>Appareil photo :</strong> scanner un compteur kilométrique, un numéro VIN, ou un document administratif.</li>
-<li><strong>Notifications :</strong> vous prévenir d'une échéance d'entretien ou administrative à l'approche.</li>
+<ul><li><strong>Appareil photo :</strong> scanner un compteur kilométrique, un numéro VIN, une carte grise, une facture ou un document administratif.</li>
+<li><strong>Face ID ou code :</strong> protéger l'ouverture des scans de vos documents. La reconnaissance est faite par iOS : Rodo ne reçoit ni n'enregistre aucune donnée de votre visage.</li>
+<li><strong>Notifications :</strong> vous prévenir d'une échéance d'entretien et vous rappeler le check-day.</li>
 <li><strong>Calendrier :</strong> ajouter, si vous l'activez, vos échéances administratives à votre calendrier personnel.</li></ul>
+<p>Pour joindre une photo déjà prise (une facture, par exemple), Rodo utilise le sélecteur de photos d'iOS : seule l'image que vous choisissez est transmise à l'app, sans accès à votre photothèque.</p>
+<h2>Widget, Apple Watch et Siri</h2>
+<p>Le widget, l'app Apple Watch et les raccourcis Siri lisent les données de Rodo sur vos propres appareils. Ils n'affichent que le nom de la voiture, les entretiens et leurs dates : jamais un scan ni un numéro de document.</p>
 <h2>Ce que Rodo ne fait pas</h2>
 <p>Aucun outil d'analyse d'usage, de suivi publicitaire ou de revente de données n'est intégré à l'app. Rodo ne contient aucune publicité.</p>
 <h2>Contact</h2>
-<p>Pour toute question sur cette politique ou vos données, écrivez à <strong>mohamedberrada31@gmail.com</strong>.</p>""",
- cta=False)
+<p>Pour toute question sur cette politique ou vos données, écrivez à <strong>{MAIL_HTML}</strong>.</p>""",
+ alt={"fr": "confidentialite.html", "en": "privacy.html"}, switch=("en", "privacy.html"))
 
-open("index.html","w",encoding="utf-8").write(
- HEAD.format(title="Conseils d'entretien automobile — Rodo", desc="Des conseils simples pour entretenir sa voiture : vidange, calendrier d'entretien, vente d'occasion.", store=STORE)
- + """<h1>Conseils d'entretien automobile</h1><p class="lede">Des repères clairs pour entretenir sa voiture, sans jargon.</p>
-<div class="cards">
-<a class="card" href="vidange-quand-la-faire.html"><strong>Vidange : à quel kilométrage ?</strong><span>Les repères, et quand raccourcir l'intervalle.</span></a>
-<a class="card" href="calendrier-entretien-voiture.html"><strong>Calendrier d'entretien</strong><span>Quoi faire et quand, élément par élément.</span></a>
-<a class="card" href="vendre-voiture-prouver-entretien.html"><strong>Vendre sa voiture d'occasion</strong><span>Comment prouver son entretien à l'acheteur.</span></a>
-</div>""" + CTA.format(store=STORE) + FOOT.format(store=STORE))
+simple("privacy.html", "Privacy policy — Rodo",
+ "Rodo privacy policy: data stays on your device by default, optional iCloud sync, permissions requested, Face ID.",
+ "Privacy policy",
+ f"Last updated · 3 December 2026",
+ f"""<div class="note"><strong>By default, nothing leaves your phone.</strong> Cars, maintenance history, documents and photos stay in the app, on this device only.</div>
+<h2>Data on your device</h2>
+<p>Without signing in, Rodo works entirely offline: no data is sent anywhere, neither to a server run by the developer nor to any third party. Deleting the app without exporting a backup permanently erases this data, which is why Rodo offers a manual export (<code>Settings → Account &amp; backup</code>).</p>
+<h2>iCloud sync (optional)</h2>
+<p>By signing in with Apple in the app's settings, you can sync your garage across your devices. Sync goes exclusively through <strong>your own personal iCloud storage</strong>, never through a server owned by Rodo's developer or by a third party. The developer never has access to this content.</p>
+<p>You can sign out at any time. Your data then stays on the device; only future syncing stops.</p>
+<h2>Permissions requested</h2>
+<p>Each permission is used only for the matching feature, and can be refused without stopping the rest of the app from working:</p>
+<ul><li><strong>Camera:</strong> scan an odometer, a VIN, a registration certificate, an invoice or an administrative document.</li>
+<li><strong>Face ID or passcode:</strong> protect access to your scanned documents. Recognition is handled by iOS: Rodo never receives or stores any data about your face.</li>
+<li><strong>Notifications:</strong> remind you of upcoming maintenance and of your check-day.</li>
+<li><strong>Calendar:</strong> if you turn it on, add your document deadlines to your personal calendar.</li></ul>
+<p>To attach a photo you already took (an invoice, for example), Rodo uses the iOS photo picker: only the image you choose is shared with the app, with no access to your photo library.</p>
+<h2>Widget, Apple Watch and Siri</h2>
+<p>The widget, the Apple Watch app and Siri shortcuts read Rodo's data on your own devices. They only show the car's name, maintenance items and their dates, never a scan or a document number.</p>
+<h2>What Rodo does not do</h2>
+<p>The app contains no usage analytics, no advertising tracking and no data resale. Rodo has no ads.</p>
+<h2>Contact</h2>
+<p>For any question about this policy or your data, write to <strong>{MAIL_HTML}</strong>.</p>""",
+ lang="en", alt={"fr": "confidentialite.html", "en": "privacy.html"}, switch=("fr", "confidentialite.html"))
+
+simple("mentions-legales.html", "Mentions légales — Rodo",
+ "Mentions légales du site Rodo : éditeur, contact et hébergement.",
+ "Mentions légales", "Informations sur l'éditeur et l'hébergeur de ce site.",
+ f"""<h2>Éditeur</h2>
+<p>Ce site et l'application Rodo sont édités par Mohamed Berrada, à titre personnel. Contact : <strong>{MAIL_HTML}</strong>.</p>
+<h2>Hébergement</h2>
+<p>GitHub Pages, service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+<h2>Contenu</h2>
+<p>Les conseils publiés sont des repères généraux. Ils ne remplacent ni le carnet d'entretien de votre voiture, ni l'avis d'un professionnel, ni les textes officiels.</p>
+<h2>Données personnelles</h2>
+<p>Ce site ne dépose aucun cookie et ne contient aucun outil de mesure d'audience ni de publicité. Pour l'application, voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>""")
+
+# 404 : GitHub Pages sert 404.html à la racine du site pour toute adresse inconnue ; liens absolus car l'adresse
+# demandée peut être dans un sous-dossier qui n'existe pas.
+page404 = head("404.html", "Page introuvable — Rodo", "Cette page n'existe pas ou a été déplacée.", og_type="website")
+page404 = page404.replace('href="fonts/worksans.woff2"', f'href="{BASE}fonts/worksans.woff2"').replace('href="style.css"', f'href="{BASE}style.css"').replace('href="favicon-32.png"', f'href="{BASE}favicon-32.png"') \
+                 .replace('href="apple-touch-icon.png"', f'href="{BASE}apple-touch-icon.png"').replace('<link rel="canonical" href="https://simodi.github.io/rodo/404.html">', '<meta name="robots" content="noindex">')
+page404 += (header().replace('href="index.html"', f'href="{BASE}"') +
+            fr(f'<h1>Cette page n\'existe pas.</h1><p class="lede">Elle a peut-être été déplacée. Les conseils sont tous sur l\'accueil.</p>'
+               f'<a class="btn" href="{BASE}">Retour aux conseils</a>') + footer().replace('href="support.html"', f'href="{BASE}support.html"')
+            .replace('href="confidentialite.html"', f'href="{BASE}confidentialite.html"').replace('href="mentions-legales.html"', f'href="{BASE}mentions-legales.html"'))
+open("404.html", "w", encoding="utf-8").write(page404)
+
+# Plan du site, à déclarer dans Google Search Console (robots.txt devrait être à la racine de simodi.github.io : hors de ce dépôt).
+urls = "".join(f"<url><loc>{BASE + ('' if f == 'index.html' else f)}</loc><lastmod>{d}</lastmod></url>" for f, d in SITEMAP)
+open("sitemap.xml", "w", encoding="utf-8").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
+print(len(SITEMAP), "pages + 404 + sitemap.xml")
