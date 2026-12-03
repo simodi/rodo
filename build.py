@@ -9,9 +9,10 @@ Ce que chaque page reçoit automatiquement (audit du 3 décembre 2026) :
 - date de mise à jour et liens « À lire aussi » sur les articles ; données structurées (schema.org) pour Google ;
 - versions anglaises de l'assistance et de la confidentialité, liées par hreflang : la fiche App Store anglaise y renvoie.
 Les liens vers l'App Store portent la source de campagne « site » (voir marketing/canaux/liens_campagne.md).
+Chaque article a sa propre image de partage (og/<article>-<empreinte>.jpg, voir `image_article`).
 Le fichier google17242706e8476a79.html prouve à Google Search Console que le site est à nous : ne jamais le supprimer.
 """
-import html, json, re
+import glob, hashlib, html, json, os, re, subprocess
 
 BASE = "https://simodi.github.io/rodo/"
 APP_ID = "6810444787"
@@ -110,7 +111,7 @@ def fr(markup):
     return "".join(p if p.startswith("<") else texte(p) for p in parts)
 
 
-def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
+def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article", image="og-image.jpg"):
     url = BASE + ("" if fn == "index.html" else fn)
     alt_links = ""
     if alt:   # alt = {"fr": "support.html", "en": "support-en.html"}
@@ -123,7 +124,7 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">{alt_links}
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{og_type}">
-<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:locale" content="{'fr_FR' if lang == 'fr' else 'en_GB'}"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-itunes-app" content="app-id={APP_ID}"><meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -187,6 +188,54 @@ CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</
 <p>Rodo est le carnet d'entretien de votre voiture : rappels d'entretien, historique des pièces et des prix, dépenses par poste, documents scannés et dossier de vente PDF. Gratuit sur iPhone et iPad.</p>
 <a class="btn" href="{STORE}">Télécharger Rodo</a></div>"""
 
+# Image de partage propre à chaque article (WhatsApp, Facebook, X, Google Discover) : le titre et le pictogramme du sujet,
+# au lieu de la même image générique pour tout le site. Le lecteur reconnaît le sujet avant même de lire le lien.
+# Le nom du fichier porte une empreinte du contenu : un titre modifié donne un nouveau nom, que WhatsApp et Facebook
+# rechargent au lieu de garder l'ancienne image en cache. Rendu par Chrome sans fenêtre, seulement si l'image manque.
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+PICTO_ARTICLE = {"controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
+                 "essuie-glaces-quand-changer.html": "essuie_glace", "vidange-quand-la-faire.html": "huile",
+                 "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique"}
+
+
+def image_article(fn, h1):
+    ici = os.path.dirname(os.path.abspath(__file__))
+    picto = PICTOS[PICTO_ARTICLE.get(fn, "cle")]
+    titre = fr(html.escape(h1, quote=False))
+    page = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
+@font-face{{font-family:Fraunces;src:url(fonts/fraunces-600.woff2)}}
+*{{margin:0;box-sizing:border-box}}html,body{{width:1200px;height:630px;overflow:hidden;background:#000}}
+.b{{position:relative;width:1200px;height:630px;padding:80px 0 0 90px;color:#f5f5f7;font-family:-apple-system,'SF Pro Display',system-ui,sans-serif;
+background:radial-gradient(760px 560px at 82% 46%,#2a2417 0%,#000 68%)}}
+.brand{{font-family:Fraunces,serif;font-weight:600;font-size:44px}}.brand span{{color:#c6a664}}
+.k{{margin-top:58px;font-size:24px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#c6a664}}
+h1{{margin-top:18px;width:640px;font-size:58px;line-height:1.08;font-weight:700;letter-spacing:-.02em;text-wrap:balance}}
+.t{{position:absolute;right:110px;top:165px;width:300px;height:300px;border-radius:72px;background:linear-gradient(160deg,#2a2a2e,#141416);
+border:2px solid #3a3a40;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 40px 120px rgba(198,166,100,.22)}}
+.t i{{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:62px;height:10px;border-radius:5px;background:#c6a664;box-shadow:0 0 26px #c6a664}}
+.t svg{{position:absolute;inset:58px;width:184px;height:184px;fill:none;stroke:#f5f5f7;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}}
+.u{{position:absolute;left:90px;bottom:64px;font-size:24px;color:#8d8d93}}
+</style></head><body><div class="b"><div class="brand">Rodo<span>.</span></div><div class="k">Conseil auto</div><h1>{titre}</h1>
+<div class="t"><i></i><svg viewBox="0 0 64 64">{picto}</svg></div><div class="u">simodi.github.io/rodo</div></div></body></html>"""
+    empreinte = hashlib.md5(page.encode()).hexdigest()[:8]
+    nom = f"og/{fn[:-5]}-{empreinte}.jpg"
+    if not os.path.exists(os.path.join(ici, nom)):
+        os.makedirs(os.path.join(ici, "og"), exist_ok=True)
+        for ancien in glob.glob(os.path.join(ici, "og", f"{fn[:-5]}-*.jpg")):
+            os.remove(ancien)
+        tmp = os.path.join(ici, "_og_article.html")
+        open(tmp, "w", encoding="utf-8").write(page)
+        png = os.path.join(ici, "_og_article.png")
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                        "--window-size=1200,630", "--virtual-time-budget=5000", f"--screenshot={png}", f"file://{tmp}"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        from PIL import Image                    # seulement quand une image est à refaire
+        # WhatsApp n'affiche pas l'aperçu d'une image de plus de 300 Ko : JPEG.
+        Image.open(png).convert("RGB").save(os.path.join(ici, nom), "JPEG", quality=86, optimize=True, progressive=True)
+        os.remove(tmp); os.remove(png)
+    return nom
+
+
 # Articles : fichier → (titre court, résumé) ; sert aux cartes de l'accueil et aux liens « À lire aussi ».
 ARTICLES = {}
 
@@ -196,7 +245,7 @@ def article(fn, title, desc, h1, lede, body, short, summary, related, date=MAJ, 
     jsonld = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc,
               "datePublished": publie, "dateModified": date, "inLanguage": "fr",
               "author": {"@type": "Organization", "name": "Rodo"}, "publisher": {"@type": "Organization", "name": "Rodo"},
-              "image": BASE + "og-image.jpg", "mainEntityOfPage": BASE + fn}
+              "image": BASE + "og-image.jpg", "mainEntityOfPage": BASE + fn}   # image remplacée à l'écriture
     PAGES.append((fn, date, related, h1, lede, body, title, desc, jsonld))
 
 
@@ -204,7 +253,9 @@ def write_articles():
     for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
         liens = "".join(f'<a class="card" href="{r}"><strong>{ARTICLES[r][0]}</strong><span>{ARTICLES[r][1]}</span></a>' for r in related)
         contenu = body + CTA + f'<h2 class="also">À lire aussi</h2><div class="cards">{liens}</div>'
-        out = (head(fn, title, desc, jsonld=jsonld) + header() +
+        image = image_article(fn, h1)
+        jsonld["image"] = BASE + image
+        out = (head(fn, title, desc, jsonld=jsonld, image=image) + header() +
                fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">Mis à jour le {date_fr(date)}</p>')) + footer())
         open(fn, "w", encoding="utf-8").write(out)
         SITEMAP.append((fn, date))
