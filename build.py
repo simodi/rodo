@@ -9,6 +9,7 @@ Ce que chaque page reçoit automatiquement (audit du 3 décembre 2026) :
 - date de mise à jour et liens « À lire aussi » sur les articles ; données structurées (schema.org) pour Google ;
 - versions anglaises de l'assistance et de la confidentialité, liées par hreflang : la fiche App Store anglaise y renvoie.
 Les liens vers l'App Store portent la source de campagne « site » (voir marketing/canaux/liens_campagne.md).
+Le fichier google17242706e8476a79.html prouve à Google Search Console que le site est à nous : ne jamais le supprimer.
 """
 import html, json, re
 
