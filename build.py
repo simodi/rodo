@@ -69,21 +69,57 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
 
 
 def header(lang="fr", switch=None):
+    """Bandeau pleine largeur. Ouvre <main> : chaque page pose ensuite ses propres bandes (`band`) et colonnes (`wrap`),
+    pour occuper tout l'écran d'un ordinateur au lieu d'une colonne de 720 px bordée de noir."""
     conseils = "Conseils" if lang == "fr" else "Car tips (FR)"
+    aide = ("Assistance", "support.html") if lang == "fr" else ("Support", "support-en.html")
     sw = f'<a href="{switch[1]}" hreflang="{switch[0]}" lang="{switch[0]}">{"English" if switch[0] == "en" else "Français"}</a>' if switch else ""
     return (f'<header class="site"><div class="wrap"><a class="brand" href="index.html">Rodo<span>.</span></a>'
-            f'<nav class="top"><a href="index.html">{conseils}</a>{sw}<a href="{STORE}">App Store</a></nav></div></header><main><div class="wrap">')
+            f'<nav class="top"><a class="nav-tips" href="index.html">{conseils}</a><a href="{aide[1]}">{aide[0]}</a>{sw}'
+            f'<a class="nav-btn" href="{STORE}">App Store</a></nav></div></header><main>')
 
 
 def footer(lang="fr"):
     if lang == "en":
-        return (f'</div></main><footer class="site"><div class="wrap">Rodo — car maintenance log. <a href="{STORE}">Available on the App Store</a> · '
-                f'<a href="support-en.html">Support</a> · <a href="privacy.html">Privacy</a></div></footer></body></html>')
-    return (f'</div></main><footer class="site"><div class="wrap">Rodo — carnet d\'entretien automobile. <a href="{STORE}">Disponible sur l\'App Store</a> · '
-            f'<a href="support.html">Assistance</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="mentions-legales.html">Mentions légales</a></div></footer></body></html>')
+        liens = (f'<a href="{STORE}">App Store</a><a href="support-en.html">Support</a><a href="privacy.html">Privacy</a>', "Car maintenance log for iPhone and iPad.")
+    else:
+        liens = (f'<a href="{STORE}">App Store</a><a href="support.html">Assistance</a><a href="confidentialite.html">Confidentialité</a>'
+                 f'<a href="mentions-legales.html">Mentions légales</a>', "Le carnet d'entretien de votre voiture, sur iPhone et iPad.")
+    return (f'</main><footer class="site"><div class="wrap foot"><div><a class="brand" href="index.html">Rodo<span>.</span></a>'
+            f'<p>{liens[1]}</p></div><nav class="foot-links">{liens[0]}</nav></div></footer></body></html>')
 
 
-CTA = f"""<div class="cta"><h2>Gardez tout ça sans y penser</h2>
+def toc(body):
+    """Ajoute un identifiant à chaque <h2> du corps et renvoie (corps, sommaire) : le sommaire remplit la colonne de
+    droite sur ordinateur."""
+    titres = []
+    def ancre(m):
+        texte = re.sub(r"<[^>]+>", "", m.group(1))
+        ident = re.sub(r"[^a-z0-9]+", "-", texte.lower().translate(str.maketrans("àâäéèêëîïôöùûüç’'", "aaaeeeeiioouuuc--"))).strip("-")[:48]
+        titres.append((ident, texte))
+        return f'<h2 id="{ident}">{m.group(1)}</h2>'
+    body = re.sub(r"<h2>(.*?)</h2>", ancre, body)
+    return body, titres
+
+
+def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True):
+    """Bande de titre pleine largeur, puis texte (65 caractères par ligne au plus, pour rester lisible) et colonne
+    latérale : sommaire et rappel de l'app, collée en haut de l'écran pendant la lecture."""
+    body, titres = toc(body)
+    som_titre = "Dans cet article" if lang == "fr" else "On this page"
+    sommaire = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in titres)
+    app = ""
+    if aside_app:
+        app = (f'<div class="side-app"><img src="img/garage.jpg" alt="" width="300" height="652" loading="lazy">'
+               + ('<p><strong>Rodo</strong>, le carnet d\'entretien de votre voiture. Gratuit sur iPhone et iPad.</p>' if lang == "fr"
+                  else '<p><strong>Rodo</strong>, the maintenance log for your car. Free on iPhone and iPad.</p>')
+               + f'<a class="btn" href="{STORE}">{"Télécharger" if lang == "fr" else "Download"}</a></div>')
+    aside = f'<aside class="side"><div class="sticky">' + (f'<p class="label">{som_titre}</p><ol class="toc">{sommaire}</ol>' if titres else "") + app + '</div></aside>'
+    return (f'<section class="band-head"><div class="wrap"><h1>{h1}</h1>{meta}<p class="lede">{lede}</p></div></section>'
+            f'<div class="wrap article-layout"><article class="prose">{body}</article>{aside}</div>')
+
+
+CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</h2>
 <p>Rodo est le carnet d'entretien de votre voiture : rappels d'entretien, historique des pièces et des prix, dépenses par poste, documents scannés et dossier de vente PDF. Gratuit sur iPhone et iPad.</p>
 <a class="btn" href="{STORE}">Télécharger Rodo</a></div>"""
 
@@ -103,9 +139,9 @@ def article(fn, title, desc, h1, lede, body, short, summary, related, date=MAJ, 
 def write_articles():
     for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
         liens = "".join(f'<a class="card" href="{r}"><strong>{ARTICLES[r][0]}</strong><span>{ARTICLES[r][1]}</span></a>' for r in related)
+        contenu = body + CTA + f'<h2 class="also">À lire aussi</h2><div class="cards">{liens}</div>'
         out = (head(fn, title, desc, jsonld=jsonld) + header() +
-               fr(f'<h1>{h1}</h1><p class="meta">Mis à jour le {date_fr(date)}</p><p class="lede">{lede}</p>{body}') +
-               fr(CTA) + f'<h2 class="also">À lire aussi</h2><div class="cards">{fr(liens)}</div>' + footer())
+               fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">Mis à jour le {date_fr(date)}</p>')) + footer())
         open(fn, "w", encoding="utf-8").write(out)
         SITEMAP.append((fn, date))
 
@@ -118,8 +154,8 @@ SITEMAP = []
 
 
 def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, date=MAJ):
-    out = head(fn, title, desc, lang=lang, alt=alt, og_type="website") + header(lang, switch) + \
-          (fr(f'<h1>{h1}</h1><p class="lede">{lede}</p>{body}') if lang == "fr" else f'<h1>{h1}</h1><p class="lede">{lede}</p>{body}') + footer(lang)
+    page = mise_en_page(h1, lede, body, lang=lang)
+    out = head(fn, title, desc, lang=lang, alt=alt, og_type="website") + header(lang, switch) + (fr(page) if lang == "fr" else page) + footer(lang)
     open(fn, "w", encoding="utf-8").write(out)
     SITEMAP.append((fn, date))
 
@@ -270,22 +306,35 @@ app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name"
           "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
           "description": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF."}
+FONCTIONS = [
+    ("Rappels d'entretien", "Vidange, filtres, freins, courroie : chaque échéance calculée sur votre kilométrage, avec une notification avant."),
+    ("Historique et dépenses", "Chaque pièce, sa date, son prix et sa marque. Le total de l'année, et ce que coûte chaque poste."),
+    ("Papiers scannés", "Carte grise, assurance, visite technique, vignette : scannés en un geste, protégés par Face ID."),
+    ("Échéances administratives", "Les dates de vos papiers et de la vignette, ajoutées si vous le voulez à votre Calendrier."),
+    ("Check-day", "Un rappel chaque semaine pour vérifier niveaux, pneus et éclairage en deux minutes."),
+    ("Dossier de vente PDF", "Entretiens, kilométrage et documents réunis en un seul fichier, prêt pour l'acheteur."),
+]
+fonctions = "".join(f'<div class="feature"><h3>{t}</h3><p>{d}</p></div>' for t, d in FONCTIONS)
 index = (head("index.html", "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
               "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
               jsonld=app_ld, og_type="website") + header() + fr(f"""
-<section class="hero"><div><h1>Le carnet d'entretien de votre voiture.</h1>
-<p class="lede">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main. Gratuit sur iPhone et iPad, sans compte ni publicité.</p>
-<a class="btn" href="{STORE}">Télécharger sur l'App Store</a></div></section>
-<div class="shots"><img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" loading="eager">
-<img src="img/historique.jpg" alt="Historique des entretiens avec les dépenses de l'année et des douze derniers mois" width="300" height="652" loading="lazy">
-<img src="img/documents.jpg" alt="Documents de la voiture : assurance, carte grise et visite technique, avec leurs dates" width="300" height="652" loading="lazy"></div>
-<ul class="features"><li><strong>Rappels d'entretien</strong> calculés sur votre kilométrage.</li>
-<li><strong>Historique et dépenses</strong> : chaque pièce, son prix, le total par poste.</li>
-<li><strong>Papiers scannés</strong> : carte grise, assurance, visite technique, vignette, protégés par Face ID.</li>
-<li><strong>Dossier de vente PDF</strong> en un geste, pour rassurer l'acheteur.</li>
-<li><strong>Vos données restent sur votre téléphone.</strong> La synchronisation iCloud est facultative.</li></ul>
-<h2>Conseils d'entretien</h2><p class="lede">Des repères clairs pour entretenir sa voiture, sans jargon.</p>
-<div class="cards">{cartes}</div>""") + footer())
+<section class="hero-band"><div class="wrap hero-grid">
+<div class="hero-text"><p class="eyebrow">Gratuit sur iPhone et iPad</p><h1>Le carnet d'entretien <em>de votre voiture.</em></h1>
+<p class="lede">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main.</p>
+<a class="btn btn-lg" href="{STORE}">Télécharger sur l'App Store</a>
+<p class="assurance">Sans compte · Sans publicité · Vos données restent sur votre téléphone</p></div>
+<div class="hero-shots"><img src="img/historique.jpg" alt="Historique des entretiens avec les dépenses de l'année et des douze derniers mois" width="300" height="652" loading="eager">
+<img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" loading="eager">
+<img src="img/documents.jpg" alt="Documents de la voiture : assurance, carte grise et visite technique, avec leurs dates" width="300" height="652" loading="eager"></div>
+</div></section>
+<section class="band"><div class="wrap"><h2 class="section-title">Tout l'entretien, au même endroit</h2>
+<div class="feature-grid">{fonctions}</div></div></section>
+<section class="band band-alt"><div class="wrap"><h2 class="section-title">Conseils d'entretien</h2>
+<p class="lede">Des repères clairs pour entretenir sa voiture, sans jargon. Le carnet de votre voiture prime toujours.</p>
+<div class="cards grid3">{cartes}</div></div></section>
+<section class="band"><div class="wrap"><div class="cta cta-wide"><div><h2>Gardez tout ça sans y penser</h2>
+<p>Rodo est gratuit, sans compte et sans publicité. Vos données restent sur votre téléphone.</p></div>
+<a class="btn btn-lg" href="{STORE}">Télécharger Rodo</a></div></div></section>""") + footer())
 open("index.html", "w", encoding="utf-8").write(index)
 SITEMAP.append(("index.html", MAJ))
 
@@ -396,13 +445,11 @@ simple("mentions-legales.html", "Mentions légales — Rodo",
 
 # 404 : GitHub Pages sert 404.html à la racine du site pour toute adresse inconnue ; liens absolus car l'adresse
 # demandée peut être dans un sous-dossier qui n'existe pas.
-page404 = head("404.html", "Page introuvable — Rodo", "Cette page n'existe pas ou a été déplacée.", og_type="website")
-page404 = page404.replace('href="fonts/worksans.woff2"', f'href="{BASE}fonts/worksans.woff2"').replace('href="style.css"', f'href="{BASE}style.css"').replace('href="favicon-32.png"', f'href="{BASE}favicon-32.png"') \
-                 .replace('href="apple-touch-icon.png"', f'href="{BASE}apple-touch-icon.png"').replace('<link rel="canonical" href="https://simodi.github.io/rodo/404.html">', '<meta name="robots" content="noindex">')
-page404 += (header().replace('href="index.html"', f'href="{BASE}"') +
-            fr(f'<h1>Cette page n\'existe pas.</h1><p class="lede">Elle a peut-être été déplacée. Les conseils sont tous sur l\'accueil.</p>'
-               f'<a class="btn" href="{BASE}">Retour aux conseils</a>') + footer().replace('href="support.html"', f'href="{BASE}support.html"')
-            .replace('href="confidentialite.html"', f'href="{BASE}confidentialite.html"').replace('href="mentions-legales.html"', f'href="{BASE}mentions-legales.html"'))
+page404 = head("404.html", "Page introuvable — Rodo", "Cette page n'existe pas ou a été déplacée.", og_type="website").replace(
+    '<link rel="canonical" href="https://simodi.github.io/rodo/404.html">', '<meta name="robots" content="noindex">')
+page404 += (header() + fr(f'<section class="band-head"><div class="wrap"><h1>Cette page n\'existe pas.</h1><p class="lede">Elle a peut-être été déplacée. '
+            f'Les conseils sont tous sur l\'accueil.</p><a class="btn" href="index.html">Retour aux conseils</a></div></section>') + footer())
+page404 = re.sub(r'(href|src)="(?!https?:|#|mailto|&#)([^"]+)"', lambda m: f'{m.group(1)}="{BASE}{"" if m.group(2) == "index.html" else m.group(2)}"', page404)
 open("404.html", "w", encoding="utf-8").write(page404)
 
 # Plan du site, à déclarer dans Google Search Console (robots.txt devrait être à la racine de simodi.github.io : hors de ce dépôt).
