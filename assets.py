@@ -1,6 +1,6 @@
 """Images du site Rodo : icônes, image de partage (1200 × 630) et captures de l'app pour l'accueil.
 
-Usage : python3 assets.py <dossier des captures iPhone FR>
+Usage : python3 assets.py <dossier des captures iPhone FR> [<dossier des captures anglaises de la fiche App Store>]
 (les captures 1320 × 2868 de la fiche App Store : 0 garage, 1 dossier de vente, 3 historique,
 4 check-day, 5 documents).
 Les icônes viennent de marketing/comptes/photo_profil_1024.png (logo Rodo sur fond noir).
@@ -25,6 +25,15 @@ def captures(dossier):
     for i, nom in [(0, "garage"), (1, "dossier"), (3, "historique"), (4, "checkday"), (5, "documents")]:
         im = Image.open(os.path.join(dossier, f"{i}.png")).convert("RGB")
         im.resize((600, 1304), Image.LANCZOS).save(os.path.join(HERE, "img", f"{nom}.jpg"), quality=82, optimize=True, progressive=True)
+
+
+def captures_en(dossier):
+    """Mêmes écrans, app en anglais, pour l'accueil anglais (index-en.html). Les captures viennent du script de la
+    fiche App Store anglaise : APP_IPHONE_67_01_garage.png, …_02_dossier, …_04_historique, …_05_checkday, …_06_documents."""
+    for fichier, nom in [("01_garage", "garage"), ("02_dossier", "dossier"), ("04_historique", "historique"),
+                         ("05_checkday", "checkday"), ("06_documents", "documents")]:
+        im = Image.open(os.path.join(dossier, f"APP_IPHONE_67_{fichier}.png")).convert("RGB")
+        im.resize((600, 1304), Image.LANCZOS).save(os.path.join(HERE, "img", f"en-{nom}.jpg"), quality=82, optimize=True, progressive=True)
 
 
 def image_partage(dossier):
@@ -53,4 +62,8 @@ img{{position:absolute;right:90px;top:70px;width:330px;border-radius:44px;border
 
 
 if __name__ == "__main__":
-    icones(); captures(sys.argv[1]); image_partage(sys.argv[1]); print("ok")
+    # python3 assets.py <captures FR> [<captures EN>]
+    icones(); captures(sys.argv[1]); image_partage(sys.argv[1])
+    if len(sys.argv) > 2:
+        captures_en(sys.argv[2])
+    print("ok")

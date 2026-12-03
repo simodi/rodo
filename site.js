@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Compteur kilométrique : défile jusqu'à sa valeur la première fois qu'il apparaît.
-  const nf = new Intl.NumberFormat("fr-FR");
+  const nf = new Intl.NumberFormat(document.documentElement.lang === "en" ? "en-GB" : "fr-FR");
   document.querySelectorAll(".count[data-to]").forEach((el) => {
     if (calme) return;
     const fin = +el.dataset.to;

@@ -107,8 +107,9 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
     url = BASE + ("" if fn == "index.html" else fn)
     alt_links = ""
     if alt:   # alt = {"fr": "support.html", "en": "support-en.html"}
-        alt_links = "".join(f'<link rel="alternate" hreflang="{l}" href="{BASE + f}">' for l, f in alt.items())
-        alt_links += f'<link rel="alternate" hreflang="x-default" href="{BASE + alt["fr"]}">'
+        racine = lambda f: BASE + ("" if f == "index.html" else f)
+        alt_links = "".join(f'<link rel="alternate" hreflang="{l}" href="{racine(f)}">' for l, f in alt.items())
+        alt_links += f'<link rel="alternate" hreflang="x-default" href="{racine(alt["fr"])}">'
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     e = html.escape
     return f"""<!doctype html>
@@ -124,12 +125,14 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article"):
 
 def header(lang="fr", switch=None):
     """Bandeau pleine largeur. Ouvre <main> : chaque page pose ensuite ses propres bandes (`band`) et colonnes (`wrap`),
-    pour occuper tout l'écran d'un ordinateur au lieu d'une colonne de 720 px bordée de noir."""
-    conseils = "Conseils" if lang == "fr" else "Car tips (FR)"
+    pour occuper tout l'écran d'un ordinateur au lieu d'une colonne de 720 px bordée de noir. Les conseils n'existent qu'en
+    français : la version anglaise n'a donc pas ce lien, et son logo ramène à l'accueil anglais."""
+    accueil = "index.html" if lang == "fr" else "index-en.html"
+    conseils = '<a class="nav-tips" href="index.html#conseils">Conseils</a>' if lang == "fr" else ""
     aide = ("Assistance", "support.html") if lang == "fr" else ("Support", "support-en.html")
     sw = f'<a href="{switch[1]}" hreflang="{switch[0]}" lang="{switch[0]}">{"English" if switch[0] == "en" else "Français"}</a>' if switch else ""
-    return (f'<header class="site"><div class="wrap"><a class="brand" href="index.html">Rodo<span>.</span></a>'
-            f'<nav class="top"><a class="nav-tips" href="index.html">{conseils}</a><a href="{aide[1]}">{aide[0]}</a>{sw}'
+    return (f'<header class="site"><div class="wrap"><a class="brand" href="{accueil}">Rodo<span>.</span></a>'
+            f'<nav class="top">{conseils}<a href="{aide[1]}">{aide[0]}</a>{sw}'
             f'<a class="nav-btn" href="{STORE}">App Store</a></nav></div></header><main>')
 
 
@@ -139,7 +142,7 @@ def footer(lang="fr"):
     else:
         liens = (f'<a href="{STORE}">App Store</a><a href="support.html">Assistance</a><a href="confidentialite.html">Confidentialité</a>'
                  f'<a href="mentions-legales.html">Mentions légales</a>', "Le carnet d'entretien de votre voiture, sur iPhone et iPad.")
-    return (f'</main><footer class="site"><div class="wrap foot"><div><a class="brand" href="index.html">Rodo<span>.</span></a>'
+    return (f'</main><footer class="site"><div class="wrap foot"><div><a class="brand" href="{"index-en.html" if lang == "en" else "index.html"}">Rodo<span>.</span></a>'
             f'<p>{liens[1]}</p></div><nav class="foot-links">{liens[0]}</nav></div></footer></body></html>')
 
 
@@ -378,7 +381,25 @@ app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name"
           "description": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF."}
 # Récit de l'accueil, façon page produit Apple : chaque étape a sa capture, affichée dans le téléphone qui reste à l'écran
 # pendant le défilement (site.js change l'écran) ; sur téléphone, la capture suit simplement son texte.
-HISTOIRE = [
+# Deux langues, une seule mise en page : les textes vivent dans ACCUEIL, la structure dans accueil(). La version anglaise
+# montre l'app en anglais (captures img/en-*.jpg, voir assets.py) et reprend ses mots (Sale file, Road tax…).
+ACCUEIL = {
+ "fr": {
+  "fichier": "index.html", "img": "",
+  "titre": "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
+  "desc": "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
+  "ld": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF.",
+  "pill": ("Nouveau", "Dépenses par poste, factures lues"),
+  "h1": ("Le carnet d'entretien", "de votre voiture."),
+  "lede": "Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main. Sur iPhone et iPad.",
+  "btn": "Télécharger gratuitement", "plus": "Découvrir l'app",
+  "alt_hist": "Historique des entretiens et des dépenses",
+  "alt_garage": "Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir",
+  "alt_docs": "Documents de la voiture avec leurs dates d'échéance",
+  "mots": ["Vidange", "Filtre à air", "Liquide de frein", "Plaquettes", "Courroie de distribution", "Pneus", "Carte grise",
+           "Assurance", "Visite technique", "Vignette", "Bougies", "Climatisation", "Filtre habitacle", "Batterie"],
+  "app": "L'app", "story_h2": ("Tout l'entretien.", "Au même endroit."),
+  "histoire": [
     ("garage", "Votre voiture", "Le bon entretien, au bon kilomètre.",
      "Vidange, filtres, freins, courroie : Rodo calcule chaque échéance à partir de votre kilométrage et vous prévient avant.",
      "Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir"),
@@ -394,74 +415,146 @@ HISTOIRE = [
     ("dossier", "Dossier de vente", "Le jour de la vente, tout est prêt.",
      "Carnet d'entretien, kilométrage attesté et documents réunis en un seul PDF, à montrer ou à envoyer à l'acheteur.",
      "Dossier de vente : carnet, kilométrage attesté et documents réunis en PDF"),
-]
-etapes = "".join(
-    f'<article class="step" data-shot="{i}"><p class="kicker">{k}</p><h3>{t}</h3><p>{d}</p>'
-    f'<img class="step-shot" src="img/{n}.jpg" alt="{a}" width="300" height="652" loading="lazy"></article>'
-    for i, (n, k, t, d, a) in enumerate(HISTOIRE))
-ecrans = "".join(f'<img class="screen{" on" if i == 0 else ""}" src="img/{n}.jpg" alt="" width="300" height="652" loading="{"eager" if i == 0 else "lazy"}">'
-                 for i, (n, *_) in enumerate(HISTOIRE))
-# Bandeau défilant : les mots que l'on écrit vraiment dans un carnet d'entretien.
-MOTS = ["Vidange", "Filtre à air", "Liquide de frein", "Plaquettes", "Courroie de distribution", "Pneus", "Carte grise",
-        "Assurance", "Visite technique", "Vignette", "Bougies", "Climatisation", "Filtre habitacle", "Batterie"]
-bande = "".join(f"<span>{m}</span>" for m in MOTS)
-# Phrase qui s'éclaire mot à mot au défilement (style.css, animation liée au défilement).
-PHRASE = "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone."
-phrase = " ".join(f'<span class="w">{m}</span>' for m in PHRASE.split())
-index = (head("index.html", "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
-              "Rodo garde l'entretien de votre voiture : rappels, historique des pièces et des prix, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad. Et des conseils d'entretien clairs.",
-              jsonld=app_ld, og_type="website") + header() + fr(f"""
+  ],
+  "details": "Dans les détails", "details_h2": ("Pensé pour la vraie vie", "d'une voiture."),
+  "km": ("Kilométrage", "38 400", "Photographiez le compteur : le kilométrage est lu pour vous. Ou dites-le à Siri."),
+  "face": "Vos papiers ne s'ouvrent que pour vous.",
+  "cal": ("Janv.", "Vignette", "Au Maroc, la date limite est proposée d'office."),
+  "siri": "« Quel est le prochain entretien dans Rodo ? »",
+  "money": ("5 929", "1 890", "Dirham ou euro", "Vos dépenses dans votre devise."),
+  "widget": ("BMW Série 3 · 38 400 km", "Plaquettes de frein avant", "Dans environ 7 semaines", "Widget et Apple Watch", "Le prochain entretien, d'un coup d'œil, sans ouvrir l'app."),
+  "invoice": ("1 922 MAD", "05/04/2026", "Factures lues", "Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre."),
+  "cloud": ("iCloud, si vous le voulez", "Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple."),
+  "phrase": "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone.",
+  "conseils": ("Conseils", "Des repères clairs,", "sans jargon."),
+  "final": ("Votre voiture vous dira merci.", "Rodo est gratuit, sur iPhone et iPad.", "Télécharger sur l'App Store"),
+ },
+ "en": {
+  "fichier": "index-en.html", "img": "en-",
+  "titre": "Rodo: the service book for your car, on iPhone",
+  "desc": "Rodo keeps your car's maintenance in one place: service reminders, parts and prices history, spending by category, scanned documents. Free on iPhone and iPad.",
+  "ld": "Car service book: maintenance reminders, history, spending, documents and a PDF sale file.",
+  "pill": ("New", "Spending by category, invoices read for you"),
+  "h1": ("The service book", "for your car."),
+  "lede": "Every service at the right mileage, your spending by category, your papers at hand. On iPhone and iPad.",
+  "btn": "Download for free", "plus": "Discover the app",
+  "alt_hist": "Service history and spending",
+  "alt_garage": "Rodo's main screen: the car, its mileage and the upcoming services timeline",
+  "alt_docs": "The car's documents with their due dates",
+  "mots": ["Oil change", "Air filter", "Brake fluid", "Brake pads", "Timing belt", "Tyres", "Registration", "Insurance",
+           "Roadworthiness test", "Road tax", "Spark plugs", "Air conditioning", "Cabin filter", "Battery"],
+  "app": "The app", "story_h2": ("All your maintenance.", "In one place."),
+  "histoire": [
+    ("garage", "Your car", "The right service, at the right mileage.",
+     "Oil, filters, brakes, timing belt: Rodo works out every due date from your mileage and reminds you ahead of time.",
+     "Rodo's main screen: the car, its mileage and the upcoming services timeline"),
+    ("historique", "History and spending", "Every cost, category by category.",
+     "The part, the date, the price and the brand. This year's total, the last twelve months, the cost per km. Take a photo of the invoice: the amount and the date are read for you.",
+     "Service history with this year's spending and the last twelve months"),
+    ("checkday", "Check-day", "Two minutes a week.",
+     "Fluid levels, tyre pressure and condition, lights: a simple checklist, and anything wrong stays flagged on the car's screen.",
+     "Check-day: this week's checklist"),
+    ("documents", "Documents", "Your glovebox, only better.",
+     "Insurance, registration, roadworthiness test, road tax: scanned in one go, with their due dates, and protected by Face ID.",
+     "The car's documents: insurance, registration and roadworthiness test, with their dates"),
+    ("dossier", "Sale file", "Selling day? Everything's ready.",
+     "Service book, recorded mileage and documents in a single PDF, to show or send to the buyer.",
+     "Sale file: service book, recorded mileage and documents in one PDF"),
+  ],
+  "details": "The details", "details_h2": ("Built for a car's", "real life."),
+  "km": ("Mileage", "38,400", "Take a photo of the odometer: the mileage is read for you. Or just tell Siri."),
+  "face": "Your documents only open for you.",
+  "cal": ("Jan", "Road tax", "In Morocco, the 31 January deadline is filled in for you."),
+  "siri": "“What's the next service in Rodo?”",
+  "money": ("5,929", "1,890", "Dirham or euro", "Your spending in your own currency."),
+  "widget": ("BMW 3 Series · 38,400 km", "Front brake pads", "In about 7 weeks", "Widget and Apple Watch", "Your next service at a glance, without opening the app."),
+  "invoice": ("1,922 MAD", "05/04/2026", "Invoices read for you", "Amount and date picked up from the photo. You confirm, Rodo saves."),
+  "cloud": ("iCloud, if you want it", "The same garage on your iPhone and iPad, with Sign in with Apple."),
+  "phrase": "Free. No ads. No sign-up. By default, your data stays on your phone.",
+  "conseils": None,
+  "final": ("Your car will thank you.", "Rodo is free on iPhone and iPad.", "Download on the App Store"),
+ },
+}
+APPLE_SVG = '<svg viewBox="0 0 384 512" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>'
+
+
+def accueil(lang):
+    T = ACCUEIL[lang]
+    im = T["img"]
+    etapes = "".join(
+        f'<article class="step" data-shot="{i}"><p class="kicker">{k}</p><h3>{t}</h3><p>{d}</p>'
+        f'<img class="step-shot" src="img/{im}{n}.jpg" alt="{a}" width="300" height="652" loading="lazy"></article>'
+        for i, (n, k, t, d, a) in enumerate(T["histoire"]))
+    ecrans = "".join(f'<img class="screen{" on" if i == 0 else ""}" src="img/{im}{n}.jpg" alt="" width="300" height="652" loading="{"eager" if i == 0 else "lazy"}">'
+                     for i, (n, *_) in enumerate(T["histoire"]))
+    # Bandeau défilant : les mots que l'on écrit vraiment dans un carnet d'entretien.
+    bande = "".join(f"<span>{m}</span>" for m in T["mots"])
+    # Phrase qui s'éclaire mot à mot au défilement (style.css, animation liée au défilement).
+    phrase = " ".join(f'<span class="w">{m}</span>' for m in T["phrase"].split())
+    conseils = ""
+    if T["conseils"]:
+        c = T["conseils"]
+        conseils = (f'<section class="band band-alt" id="conseils"><div class="wrap"><p class="eyebrow">{c[0]}</p>'
+                    f'<h2 class="big">{c[1]}<br><span class="dim">{c[2]}</span></h2><div class="cards grid3">{cartes}</div></div></section>')
+    ld = dict(app_ld, description=T["ld"], url=BASE + ("" if lang == "fr" else T["fichier"]))
+    alt = {"fr": "index.html", "en": "index-en.html"}
+    switch = ("en", "index-en.html") if lang == "fr" else ("fr", "index.html")
+    corps = f"""
 <section class="hero">
 <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap hero-inner">
-<a class="pill rise" href="#histoire"><b>Nouveau</b> Dépenses par poste, factures lues <span aria-hidden="true">›</span></a>
-<h1 class="rise d1">Le carnet d'entretien<br><span class="grad">de votre voiture.</span></h1>
-<p class="lede rise d2">Chaque entretien au bon kilomètre, vos dépenses poste par poste, vos papiers à portée de main. Sur iPhone et iPad.</p>
-<div class="actions rise d3"><a class="btn btn-lg" href="{STORE}"><svg viewBox="0 0 384 512" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>Télécharger gratuitement</a>
-<a class="link-more" href="#histoire">Découvrir l'app <span aria-hidden="true">↓</span></a></div>
+<a class="pill rise" href="#histoire"><b>{T["pill"][0]}</b> {T["pill"][1]} <span aria-hidden="true">›</span></a>
+<h1 class="rise d1">{T["h1"][0]}<br><span class="grad">{T["h1"][1]}</span></h1>
+<p class="lede rise d2">{T["lede"]}</p>
+<div class="actions rise d3"><a class="btn btn-lg" href="{STORE}">{APPLE_SVG}{T["btn"]}</a>
+<a class="link-more" href="#histoire">{T["plus"]} <span aria-hidden="true">↓</span></a></div>
 </div>
-<div class="stage" aria-hidden="false">
-<figure class="phone side left"><img src="img/historique.jpg" alt="Historique des entretiens et des dépenses" width="300" height="652"></figure>
-<figure class="phone main"><img src="img/garage.jpg" alt="Écran principal de Rodo : la voiture, son kilométrage et la frise des entretiens à venir" width="300" height="652" fetchpriority="high"></figure>
-<figure class="phone side right"><img src="img/documents.jpg" alt="Documents de la voiture avec leurs dates d'échéance" width="300" height="652"></figure>
+<div class="stage">
+<figure class="phone side left"><img src="img/{im}historique.jpg" alt="{T["alt_hist"]}" width="300" height="652"></figure>
+<figure class="phone main"><img src="img/{im}garage.jpg" alt="{T["alt_garage"]}" width="300" height="652" fetchpriority="high"></figure>
+<figure class="phone side right"><img src="img/{im}documents.jpg" alt="{T["alt_docs"]}" width="300" height="652"></figure>
 </div>
 </section>
 <div class="marquee" aria-hidden="true"><div class="track">{bande}{bande}</div></div>
 
 <section class="story" id="histoire"><div class="wrap story-grid">
-<div class="story-text"><p class="eyebrow">L'app</p><h2 class="big">Tout l'entretien.<br><span class="dim">Au même endroit.</span></h2>{etapes}</div>
+<div class="story-text"><p class="eyebrow">{T["app"]}</p><h2 class="big">{T["story_h2"][0]}<br><span class="dim">{T["story_h2"][1]}</span></h2>{etapes}</div>
 <div class="story-phone" aria-hidden="true"><div class="phone sticky-phone">{ecrans}</div></div>
 </div></section>
 
 <section class="details"><div class="wrap">
-<p class="eyebrow center">Dans les détails</p><h2 class="big center">Pensé pour la vraie vie<br><span class="dim">d'une voiture.</span></h2>
+<p class="eyebrow center">{T["details"]}</p><h2 class="big center">{T["details_h2"][0]}<br><span class="dim">{T["details_h2"][1]}</span></h2>
 <div class="bento">
-<div class="tile t-km"><p class="kicker">Kilométrage</p><div class="km"><span class="count" data-to="38400">38 400</span><small>km</small></div>
-<p>Photographiez le compteur : le kilométrage est lu pour vous. Ou dites-le à Siri.</p></div>
+<div class="tile t-km"><p class="kicker">{T["km"][0]}</p><div class="km"><span class="count" data-to="38400">{T["km"][1]}</span><small>km</small></div>
+<p>{T["km"][2]}</p></div>
 <div class="tile t-face"><svg class="faceid" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 20V12a8 8 0 0 1 8-8h8M44 4h8a8 8 0 0 1 8 8v8M60 44v8a8 8 0 0 1-8 8h-8M20 60h-8a8 8 0 0 1-8-8v-8"/><path d="M22 24v5M42 24v5M32 24v12h-3M24 44q8 6 16 0"/></svg><i class="scan" aria-hidden="true"></i>
-<h3>Face ID</h3><p>Vos papiers ne s'ouvrent que pour vous.</p></div>
-<div class="tile t-cal"><div class="cal" aria-hidden="true"><b>Janv.</b><span>31</span></div><h3>Vignette</h3><p>Au Maroc, la date limite est proposée d'office.</p></div>
+<h3>Face ID</h3><p>{T["face"]}</p></div>
+<div class="tile t-cal"><div class="cal" aria-hidden="true"><b>{T["cal"][0]}</b><span>31</span></div><h3>{T["cal"][1]}</h3><p>{T["cal"][2]}</p></div>
 <div class="tile t-siri"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<h3>Siri</h3><p>« Quel est le prochain entretien dans Rodo ? »</p></div>
-<div class="tile t-money"><div class="money" aria-hidden="true"><span>5 929 <b>MAD</b></span><span>1 890 <b>€</b></span></div><h3>Dirham ou euro</h3><p>Vos dépenses dans votre devise.</p></div>
-<div class="tile t-widget"><div class="widget" aria-hidden="true"><p class="w-car">BMW Série 3 · 38 400 km</p><p class="w-task">Plaquettes de frein avant</p><p class="w-when">Dans environ 7 semaines</p><div class="w-bar"><i></i></div></div>
-<div><h3>Widget et Apple Watch</h3><p>Le prochain entretien, d'un coup d'œil, sans ouvrir l'app.</p></div></div>
-<div class="tile t-invoice"><div class="invoice" aria-hidden="true"><i></i><i></i><i></i><b>1 922 MAD</b><em>05/04/2026</em></div><div><h3>Factures lues</h3><p>Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre.</p></div></div>
-<div class="tile t-cloud"><svg viewBox="0 0 64 44" class="cloud" aria-hidden="true"><path d="M18 40h30a12 12 0 0 0 1-24 16 16 0 0 0-30-3A13 13 0 0 0 18 40z"/></svg><div><h3>iCloud, si vous le voulez</h3><p>Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple.</p></div></div>
+<h3>Siri</h3><p>{T["siri"]}</p></div>
+<div class="tile t-money"><div class="money" aria-hidden="true"><span>{T["money"][0]} <b>MAD</b></span><span>{T["money"][1]} <b>€</b></span></div><h3>{T["money"][2]}</h3><p>{T["money"][3]}</p></div>
+<div class="tile t-widget"><div class="widget" aria-hidden="true"><p class="w-car">{T["widget"][0]}</p><p class="w-task">{T["widget"][1]}</p><p class="w-when">{T["widget"][2]}</p><div class="w-bar"><i></i></div></div>
+<div><h3>{T["widget"][3]}</h3><p>{T["widget"][4]}</p></div></div>
+<div class="tile t-invoice"><div class="invoice" aria-hidden="true"><i></i><i></i><i></i><b>{T["invoice"][0]}</b><em>{T["invoice"][1]}</em></div><div><h3>{T["invoice"][2]}</h3><p>{T["invoice"][3]}</p></div></div>
+<div class="tile t-cloud"><svg viewBox="0 0 64 44" class="cloud" aria-hidden="true"><path d="M18 40h30a12 12 0 0 0 1-24 16 16 0 0 0-30-3A13 13 0 0 0 18 40z"/></svg><div><h3>{T["cloud"][0]}</h3><p>{T["cloud"][1]}</p></div></div>
 </div></div></section>
 
 <section class="statement"><div class="wrap"><p class="words">{phrase}</p></div></section>
-
-<section class="band band-alt"><div class="wrap"><p class="eyebrow">Conseils</p><h2 class="big">Des repères clairs,<br><span class="dim">sans jargon.</span></h2>
-<div class="cards grid3">{cartes}</div></div></section>
-
+{conseils}
 <section class="final"><div class="aura small" aria-hidden="true"><i></i><i></i></div><div class="wrap">
 <img class="app-icon" src="apple-touch-icon.png" alt="" width="120" height="120">
-<h2 class="big center">Votre voiture vous dira merci.</h2>
-<p class="lede center">Rodo est gratuit, sur iPhone et iPad.</p>
-<a class="btn btn-lg" href="{STORE}">Télécharger sur l'App Store</a></div></section>""") + footer())
-open("index.html", "w", encoding="utf-8").write(index)
-SITEMAP.append(("index.html", MAJ))
+<h2 class="big center">{T["final"][0]}</h2>
+<p class="lede center">{T["final"][1]}</p>
+<a class="btn btn-lg" href="{STORE}">{T["final"][2]}</a></div></section>"""
+    page = (head(T["fichier"], T["titre"], T["desc"], lang=lang, alt=alt, jsonld=ld, og_type="website")
+            + header(lang, switch=switch) + (fr(corps) if lang == "fr" else corps) + footer(lang))
+    open(T["fichier"], "w", encoding="utf-8").write(page)
+    SITEMAP.append((T["fichier"], MAJ))
+
+
+accueil("fr")
+accueil("en")
+
 
 # ---------------------------------------------------------------------------------------------------------------
 # Assistance, confidentialité (FR + EN), mentions légales, 404
