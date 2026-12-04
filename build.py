@@ -12,12 +12,31 @@ Les liens vers l'App Store portent la source de campagne « site » (voir market
 Chaque article a sa propre image de partage (og/<article>-<empreinte>.jpg, voir `image_article`).
 Le fichier google17242706e8476a79.html prouve à Google Search Console que le site est à nous : ne jamais le supprimer.
 """
-import glob, hashlib, html, json, os, re, subprocess
+import datetime, glob, hashlib, html, json, os, re, subprocess
 
 BASE = "https://simodi.github.io/rodo/"
 APP_ID = "6810444787"
 STORE = f"https://apps.apple.com/app/apple-store/id{APP_ID}?pt=129434986&mt=8&ct=site"
-MAJ = "2026-12-03"                      # date de mise à jour affichée sur les pages modifiées ce jour-là
+AUJOURDHUI = datetime.date.today().isoformat()
+# Date de mise à jour réelle de chaque page (audit SEO du 3 décembre 2026) : avant, toutes les pages prenaient la date du
+# dernier build, même sans changement, ce que Google finit par ignorer. dates.json garde pour chaque page l'empreinte de son
+# contenu et la date où il a changé pour la dernière fois ; une page ne change de date que si son texte change.
+# Une page absente du registre (nouvel article) prend la date passée en paramètre, sinon celle du jour.
+DATES_FICHIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dates.json")
+DATES = json.load(open(DATES_FICHIER, encoding="utf-8")) if os.path.exists(DATES_FICHIER) else {}
+
+
+def date_reelle(fn, *contenu, defaut=None):
+    empreinte = hashlib.md5(json.dumps(contenu, ensure_ascii=False).encode()).hexdigest()
+    connue = DATES.get(fn)
+    if connue is None:
+        DATES[fn] = {"empreinte": empreinte, "date": defaut or AUJOURDHUI}
+    elif connue["empreinte"] != empreinte:
+        DATES[fn] = {"empreinte": empreinte, "date": AUJOURDHUI}
+    return DATES[fn]["date"]
+
+
+CONFIDENTIALITE_MAJ = "2026-12-03"     # à changer à la main quand le texte de la politique change (dates.json suit aussi)
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 # Polices hébergées sur le site (fonts/, licence OFL, téléchargées depuis Google Fonts le 3 décembre 2026) : plus aucune
 # requête vers Google à chaque visite (adresse IP du visiteur), et un affichage plus rapide. @font-face dans style.css.
@@ -195,7 +214,8 @@ CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PICTO_ARTICLE = {"courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
                  "essuie-glaces-quand-changer.html": "essuie_glace", "vidange-quand-la-faire.html": "huile",
-                 "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique"}
+                 "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique",
+                 "freins-plaquettes-usure.html": "frein", "pneus-quand-changer.html": "pneu"}
 
 
 def image_article(fn, h1):
@@ -240,7 +260,7 @@ border:2px solid #3a3a40;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 40px 1
 ARTICLES = {}
 
 
-def article(fn, title, desc, h1, lede, body, short, summary, related, date=MAJ, publie="2026-10-01"):
+def article(fn, title, desc, h1, lede, body, short, summary, related, date=None, publie="2026-10-01"):
     ARTICLES[fn] = (short, summary)
     jsonld = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc,
               "datePublished": publie, "dateModified": date, "inLanguage": "fr",
@@ -251,6 +271,8 @@ def article(fn, title, desc, h1, lede, body, short, summary, related, date=MAJ, 
 
 def write_articles():
     for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
+        date = date_reelle(fn, title, desc, h1, lede, body, related, defaut=date)
+        jsonld["dateModified"] = date
         liens = "".join(f'<a class="card" href="{r}"><strong>{ARTICLES[r][0]}</strong><span>{ARTICLES[r][1]}</span></a>' for r in related)
         contenu = body + CTA + f'<h2 class="also">À lire aussi</h2><div class="cards">{liens}</div>'
         image = image_article(fn, h1)
@@ -268,7 +290,8 @@ def PAGES_ARTICLES():
 SITEMAP = []
 
 
-def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, date=MAJ):
+def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, date=None):
+    date = date_reelle(fn, title, desc, h1, lede, body, defaut=date)
     page = mise_en_page(h1, lede, body, lang=lang)
     out = head(fn, title, desc, lang=lang, alt=alt, og_type="website") + header(lang, switch) + (fr(page) if lang == "fr" else page) + footer(lang)
     open(fn, "w", encoding="utf-8").write(out)
@@ -342,13 +365,15 @@ article("controle-technique.html",
  "Visite technique au Maroc, contrôle technique en France : quand y aller, les résultats, et 10 minutes de vérifications pour éviter la contre-visite.",
  "Contrôle technique : quand le faire, et comment éviter la contre-visite",
  "Une bonne partie des contre-visites tient à une ampoule grillée ou à un pneu usé : des défauts qu'on aurait vus soi-même en dix minutes, la veille.",
- """<div class="note"><strong>À retenir (France) :</strong> premier contrôle dans les 6 mois avant les 4 ans de la voiture, puis tous les 2 ans. En cas de contre-visite, vous avez 2 mois pour réparer et repasser.</div>
-<h2>Quand le faire ?</h2>
+ """<div class="note"><strong>À retenir :</strong> au Maroc, on parle de visite technique, faite dans un centre agréé, en général chaque année une fois la voiture assez âgée. En France, premier contrôle avant les 4 ans de la voiture, puis tous les 2 ans, et 2 mois pour la contre-visite.</div>
+<h2>Au Maroc : la visite technique</h2>
+<p>La visite technique se fait dans un <strong>centre agréé</strong>. Les informations publiées ne concordent pas tout à fait : la plupart indiquent une première visite autour de <strong>5 ans</strong> après la première mise en circulation, puis une visite <strong>chaque année</strong>. Le centre vous confirmera la règle qui s'applique à votre voiture. Comptez de l'ordre de <strong>200 à 320 DH</strong> selon le carburant.</p>
+<p>Prenez la carte grise et le procès-verbal de la visite précédente. Les défauts qui font refuser une voiture sont les mêmes qu'en France, et la plupart se voient sans outil : la liste ci-dessous vaut des deux côtés.</p>
+<h2>En France : quand passer le contrôle ?</h2>
 <p><strong>En France</strong>, une voiture particulière passe son premier contrôle technique dans les 6 mois qui précèdent le 4e anniversaire de sa première mise en circulation (la date est sur la carte grise, case B). Ensuite, c'est tous les 2 ans. Pour vendre une voiture de plus de 4 ans, il faut aussi remettre à l'acheteur un contrôle de moins de 6 mois.</p>
 <p>Rouler sans contrôle à jour expose à une amende, et l'assureur peut s'en servir en cas de sinistre lié à l'état de la voiture. La date du prochain contrôle est indiquée sur le procès-verbal remis à la fin de la visite.</p>
-<p><strong>Au Maroc</strong>, on parle de visite technique, faite dans un centre agréé. Les informations publiées ne concordent pas tout à fait : la plupart indiquent une première visite autour de 5 ans après la première mise en circulation, puis une visite chaque année. Le centre agréé vous confirmera la règle qui s'applique à votre voiture.</p>
-<div class="note">Le prix n'est pas fixé par l'État en France : chaque centre affiche le sien, et les écarts sont importants d'une ville à l'autre. Comparer deux ou trois centres proches vaut la peine. Au Maroc, comptez de l'ordre de 200 à 320 DH selon le carburant.</div>
-<h2>Les trois résultats possibles</h2>
+<div class="note">Le prix n'est pas fixé par l'État en France : chaque centre affiche le sien, et les écarts sont importants d'une ville à l'autre. Comparer deux ou trois centres proches vaut la peine.</div>
+<h2>Les trois résultats possibles (France)</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("papiers", "Favorable", "A", cls="neutre") + """</div><p><strong>Favorable.</strong> Aucune défaillance majeure ni critique. D'éventuelles défaillances mineures sont notées, sans contre-visite : c'est le moment de les faire réparer tranquillement.</p></li><li><div class="boutons">""" + tuile("delai", "Défavorable", "S", cls="orange") + """</div><p><strong>Défaillance majeure : contre-visite.</strong> Vous pouvez encore rouler, mais vous avez 2 mois pour réparer et faire la contre-visite. Passé ce délai, il faut repasser un contrôle complet, et le payer à nouveau.</p></li><li><div class="boutons">""" + tuile("danger", "Critique", "R", cls="rouge") + """</div><p><strong>Défaillance critique.</strong> Le contrôle ne vaut que pour le jour même : dès le lendemain, la voiture ne doit plus rouler tant qu'elle n'est pas réparée et repassée en contre-visite. Prévoyez donc de quoi rentrer.</p></li></ul>
 <h2>Les défauts qui reviennent le plus souvent</h2>
 <p>Les bilans publiés chaque année placent toujours les mêmes postes en tête des contre-visites : l'<strong>éclairage</strong> et les <strong>pneus</strong>, devant les freins. Environ une voiture sur cinq repart avec une contre-visite, et beaucoup de ces défauts se voient sans outil.</p>
@@ -408,7 +433,7 @@ article("essuie-glaces-quand-changer.html",
 
 article("vidange-quand-la-faire.html",
  "Vidange : tous les combien de km et de mois ? — Rodo",
- "Les repères pour savoir quand faire la vidange de sa voiture : kilométrage, durée, usage en ville ou par forte chaleur, et comment ne plus l'oublier.",
+ "Quand faire la vidange : kilométrage, durée, conditions sévères (chaleur, poussière, ville) au Maroc, et ce que coûte une vidange en dirhams.",
  "Vidange : à quel kilométrage, et tous les combien de temps ?",
  "Il n'existe pas de chiffre magique. Mais il existe des repères simples, et une règle qui évite la plupart des erreurs.",
  """<h2>La règle d'abord : le carnet du constructeur fait foi</h2>
@@ -422,13 +447,22 @@ article("vidange-quand-la-faire.html",
 <h2>Quand raccourcir l'intervalle</h2>
 <p>Certains usages fatiguent l'huile plus vite : petits trajets en ville où le moteur ne chauffe jamais complètement, embouteillages, grosse chaleur, routes poussiéreuses, remorquage. Dans ces cas, rapprochez la vidange, par exemple vers 7 500 à 10 000 km.</p>
 <div class="note">Ce sont des repères généraux. En cas de doute, demandez à votre garagiste ce que recommande le constructeur pour votre modèle.</div>
+<h2>Au Maroc : souvent des « conditions sévères »</h2>
+<p>Les carnets d'entretien ont presque tous deux colonnes : usage normal et <strong>conditions sévères</strong>. Ce qui fait basculer dans la seconde, c'est justement le quotidien de beaucoup de conducteurs au Maroc : la <strong>chaleur</strong> de l'été, la <strong>poussière</strong> des pistes et des chantiers, les petits trajets et les bouchons en ville. Chercher la colonne « conditions sévères » de votre carnet est souvent plus juste que de prendre l'intervalle normal.</p>
+<p>La poussière touche aussi le <strong>filtre à air</strong> : si vous roulez souvent sur piste, faites-le contrôler à chaque vidange.</p>
+<h2>Combien coûte une vidange au Maroc ?</h2>
+<p>Les sites marocains consultés situent une vidange simple, huile et filtre à huile compris, autour de <strong>350 à 700 DH</strong> pour une citadine. Le prix monte avec la quantité d'huile (gros moteur), une huile haut de gamme exigée par le constructeur ou un passage chez le concessionnaire.</p>
+<div class="note">Avant d'accepter le devis, vérifiez trois choses : la <strong>norme d'huile</strong> (elle est dans le carnet, par exemple ACEA C3 ou une norme du constructeur), la quantité, et le changement du filtre. Une huile moins chère mais à la mauvaise norme n'est pas une économie.</div>
 <h2>Deux voyants à connaître</h2>
 <ul class="reglages">
 <li><div class="boutons">""" + tuile("huile", "Pression d'huile", cls="rouge") + """</div><p><strong>Burette rouge : arrêtez-vous.</strong> Elle signale une pression d'huile insuffisante. Arrêtez-vous dès que possible en sécurité et coupez le moteur : rouler ainsi peut l'abîmer gravement. Vérifiez le niveau, puis faites contrôler la voiture.</p></li>
 <li><div class="boutons">""" + tuile("cle", "Entretien", cls="orange") + """</div><p><strong>Clé : entretien à prévoir.</strong> Sur beaucoup de voitures, ce témoin ou un message rappelle la révision ou la vidange. Pas d'urgence, mais prenez rendez-vous.</p></li></ul>
 <p class="legende">Les pictogrammes et leurs couleurs varient un peu d'une voiture à l'autre ; le manuel de la vôtre les détaille.</p>
 <h2>Ne plus se tromper : tout noter, une fois</h2>
-<p>L'erreur la plus fréquente n'est pas de choisir le mauvais intervalle, c'est de ne pas savoir quand la dernière vidange a été faite. Notez à chaque passage au garage la date et le kilométrage, et gardez la photo de la facture. Vous saurez toujours où vous en êtes, et vous éviterez de payer deux fois pour rien.</p>""",
+<p>L'erreur la plus fréquente n'est pas de choisir le mauvais intervalle, c'est de ne pas savoir quand la dernière vidange a été faite. Notez à chaque passage au garage la date et le kilométrage, et gardez la photo de la facture. Vous saurez toujours où vous en êtes, et vous éviterez de payer deux fois pour rien.</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, la vidange a sa ligne dans la frise d'entretien : en kilomètres ou en mois, la première limite atteinte. Si votre carnet vous met en conditions sévères, réglez l'intervalle en kilomètres sur la valeur la plus courte. Pour les marques les plus courantes, Rodo affiche aussi la norme d'huile préconisée, à montrer au garagiste. Le jour de la vidange, notez la date, le kilométrage et le prix en dirhams, et photographiez la facture : Rodo en lit le montant et la date.</p>
+<p class="sources">Sources : carnets d'entretien constructeurs (colonnes usage normal et conditions sévères) ; prix relevés sur autoactu.ma et maroctl.com, consultés le 4 décembre 2026. Les prix varient selon la ville, le garage et le moteur : demandez un devis.</p>""",
  "Vidange : à quel kilométrage ?", "Les repères, et quand raccourcir l'intervalle.",
  ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], date="2026-10-14")
 
@@ -437,13 +471,13 @@ CAL = [("Pression des pneus", "Une fois par mois, et avant un long trajet", "Mes
        ("Huile moteur et filtre à huile", "10 000 à 15 000 km, ou 1 an", "Plus souvent en ville, par forte chaleur ou sur routes poussiéreuses."),
        ("Filtre à air", "15 000 à 30 000 km", "Plus tôt si vous roulez dans la poussière."),
        ("Filtre d'habitacle", "1 an environ", "Il influence l'air, la climatisation et le désembuage."),
-       ("Plaquettes de frein", "Contrôle à chaque révision", "Le remplacement dépend de l'usure et de votre conduite."),
+       ("Plaquettes de frein", "Contrôle à chaque révision", "Le remplacement dépend de l'usure et de votre conduite. <a href=\"freins-plaquettes-usure.html\">Les signes d'usure</a>"),
        ("Liquide de frein", "Tous les 2 ans environ", "Il absorbe l'humidité avec le temps."),
        ("Liquide de refroidissement", "Selon constructeur, souvent 4 à 5 ans", "Vérifiez le niveau régulièrement l'été."),
        ("Courroie de distribution", "Selon constructeur, souvent entre 100 000 et 150 000 km ou 5 à 10 ans", "Ne la repoussez jamais : sa casse peut détruire le moteur. <a href=\"courroie-de-distribution.html\">Quand la changer</a>"),
        ("Batterie", "4 à 5 ans en moyenne", "La forte chaleur l'use plus vite."),
        ("Balais d'essuie-glace", "6 à 12 mois selon le climat", "Le soleil les durcit même sans pluie."),
-       ("Pneus", "Contrôle de l'usure et de l'âge", "Surveillez les témoins d'usure et les fissures.")]
+       ("Pneus", "Contrôle de l'usure et de l'âge", "Surveillez les témoins d'usure, l'âge et les fissures. <a href=\"pneus-quand-changer.html\">Quand les changer</a>")]
 ICONES_CAL = {'Pression des pneus': 'pneu', 'Niveaux': 'niveaux', 'Huile moteur et filtre à huile': 'huile', 'Filtre à air': 'filtre_air', "Filtre d'habitacle": 'ventilateur', 'Plaquettes de frein': 'frein', 'Liquide de frein': 'liquide', 'Liquide de refroidissement': 'refroidissement', 'Courroie de distribution': 'courroie', 'Batterie': 'batterie', "Balais d'essuie-glace": 'essuie_glace', 'Pneus': 'usure'}
 lignes = "".join(f'<tr><td data-label="Élément"><span class="elt">{mini(ICONES_CAL[a])}{a}</span></td><td data-label="Repère habituel">{b}</td><td data-label="À savoir">{c}</td></tr>' for a, b, c in CAL)
 article("calendrier-entretien-voiture.html",
@@ -477,12 +511,52 @@ article("vendre-voiture-prouver-entretien.html",
  "Vendre sa voiture d'occasion", "Comment prouver son entretien à l'acheteur.",
  ["vidange-quand-la-faire.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-03")
 
+article("freins-plaquettes-usure.html",
+ "Plaquettes de frein usées : les signes à connaître — Rodo",
+ "Grincement, voiture qui tire, pédale qui vibre : les signes d'usure des plaquettes et des disques de frein, et quand les faire changer.",
+ "Plaquettes et disques de frein : les signes qui doivent alerter",
+ "Les freins préviennent presque toujours avant de lâcher. Encore faut-il savoir reconnaître ce qu'ils disent.",
+ """<div class="note"><strong>À retenir :</strong> une plaquette neuve fait environ 12 à 18 mm de garniture ; on la change vers 3 mm. Un grincement qui revient à chaque freinage est souvent le témoin d'usure : faites vérifier sans attendre.</div>
+<h2>Les signes, du plus courant au plus urgent</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("frein", "Grincement", cls="orange") + """</div><p><strong>Un grincement aigu au freinage.</strong> Beaucoup de plaquettes ont une petite lamelle métallique, le témoin d'usure, qui frotte le disque quand la garniture devient trop fine. S'il revient à chaque freinage, c'est le moment de les faire changer. Un grincement passager par temps humide, lui, vient souvent d'une fine rouille sur le disque et disparaît après quelques freinages.</p></li><li><div class="boutons">""" + tuile("frein", "Voyant", cls="orange") + """</div><p><strong>Un voyant d'usure au tableau de bord.</strong> Certaines voitures ont un capteur électrique dans la plaquette : le voyant s'allume quand elle atteint sa limite.</p></li><li><div class="boutons">""" + tuile("danger", "Vibrations", cls="orange") + """</div><p><strong>La pédale ou le volant qui vibre au freinage.</strong> C'est souvent un disque voilé ou usé de façon irrégulière : faites-le mesurer.</p></li><li><div class="boutons">""" + tuile("danger", "Ça tire", cls="rouge") + """</div><p><strong>La voiture tire d'un côté, la pédale devient molle ou s'enfonce plus loin.</strong> C'est un défaut de freinage à faire contrôler tout de suite : étrier grippé, fuite ou liquide de frein en cause. Un frottement métallique grave, comme du métal contre du métal, signifie que la plaquette est usée jusqu'à son support : le disque s'abîme à chaque freinage.</p></li></ul>
+<h2>Et les disques ?</h2>
+<p>Les disques s'usent aussi, plus lentement. Chaque disque a une <strong>épaisseur minimale</strong>, fixée par le constructeur et souvent gravée sur sa tranche ; le garagiste la mesure à plusieurs endroits. Il n'y a pas d'intervalle unique en kilomètres : on les change souvent un jeu de plaquettes sur deux, mais c'est la mesure qui décide. Les rayures profondes, les fissures ou un disque voilé imposent aussi le remplacement.</p>
+<h2>Le liquide de frein, l'oublié</h2>
+<p>Le liquide de frein absorbe l'humidité de l'air avec le temps, ce qui le rend moins efficace quand les freins chauffent. Les constructeurs demandent en général de le changer <strong>tous les 2 ans</strong> environ, quel que soit le kilométrage. Votre carnet en indique aussi la norme (DOT 4, par exemple).</p>
+<h2>Longues descentes : laissez travailler le moteur</h2>
+<p>Dans une longue descente de montagne, freiner en continu fait chauffer plaquettes, disques et liquide, et le freinage peut faiblir. Rétrogradez pour que le moteur retienne la voiture, et freinez franchement par moments plutôt que de garder le pied posé sur la pédale.</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, les plaquettes de frein avant, les disques avant et le liquide de frein ont chacun leur ligne dans la frise d'entretien. Quand vous les faites changer, notez-le dans l'historique avec la date, le kilométrage, le prix et la photo de la facture : vous saurez au prochain grincement combien de kilomètres ont tenu les précédentes.</p>
+<p class="sources">Sources : guides freinage d'AD, TotalEnergies, Brembo et Matmut (épaisseurs, signes d'usure, disques), consultés le 4 décembre 2026. Les valeurs exactes de votre voiture sont dans son carnet d'entretien.</p>""",
+ "Freins : les signes d'usure", "Grincement, vibrations, pédale molle : quand faire changer.",
+ ["controle-technique.html", "calendrier-entretien-voiture.html", "pneus-quand-changer.html"], date="2026-12-04", publie="2026-12-04")
+
+article("pneus-quand-changer.html",
+ "Pneus : quand les changer ? Usure et âge — Rodo",
+ "Témoin d'usure à 1,6 mm, date de fabrication sur le flanc, fissures : comment savoir quand changer vos pneus, même s'ils ont encore de la gomme.",
+ "Pneus : quand les changer, selon l'usure et selon l'âge",
+ "Un pneu peut être bon à changer avec encore de la gomme. Deux chiffres le disent : la profondeur des rainures, et la date de fabrication.",
+ """<div class="note"><strong>À retenir :</strong> la limite légale d'usure est de 1,6 mm en France, signalée par les témoins dans les rainures. Mieux vaut changer vers 3 mm. Et un pneu de plus de 10 ans se change, même peu usé.</div>
+<h2>1. L'usure : les témoins dans les rainures</h2>
+<p>Au fond des rainures principales, de petits blocs de gomme marquent la limite d'usure. Ils sont repérés sur le flanc par un petit triangle ou le logo du fabricant. Quand la bande de roulement arrive à leur niveau, il reste <strong>1,6 mm</strong> : c'est la limite légale en France, et la visite technique au Maroc contrôle aussi l'usure des pneus.</p>
+<p>Les fabricants conseillent de ne pas attendre ce stade : sur route mouillée, un pneu à 3 mm freine déjà nettement moins bien qu'un pneu neuf. Changez les deux pneus d'un même essieu en même temps.</p>
+<h2>2. L'âge : lisez la date sur le flanc</h2>
+<p>Sur le flanc, cherchez les lettres <strong>DOT</strong> suivies d'un code. Les <strong>4 derniers chiffres</strong> donnent la semaine puis l'année de fabrication : « 2422 » veut dire la 24<sup>e</sup> semaine de 2022.</p>
+<p>La gomme durcit en vieillissant, même sur une voiture qui roule peu, et le soleil accélère ce vieillissement. Les fabricants conseillent de faire contrôler un pneu à partir de <strong>5 ans</strong>, et de le remplacer au plus tard vers <strong>10 ans</strong>, même s'il semble en bon état. Pensez aussi à la roue de secours.</p>
+<h2>3. Ce qui se voit à l'œil</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("usure", "Usure", cls="neutre") + """</div><p><strong>Une usure inégale</strong> : plus marquée sur un bord, elle signale souvent un défaut de parallélisme ou une pression mal réglée.</p></li><li><div class="boutons">""" + tuile("danger", "Hernie", cls="rouge") + """</div><p><strong>Une bosse sur le flanc</strong> (hernie), une entaille profonde ou des fissures : le pneu est à changer, quelle que soit son usure.</p></li><li><div class="boutons">""" + tuile("pneu", "Pression", cls="neutre") + """</div><p><strong>Une pression trop basse</strong> use les bords et fait chauffer le pneu. Vérifiez-la une fois par mois, avec la valeur indiquée sur la portière ou dans le carnet.</p></li></ul>
+<h2>Comment Rodo vous aide</h2>
+<p>Le Check Day de Rodo, la petite liste de vérifications de la semaine, comprend la pression et l'état des pneus. Un pneu signalé à surveiller reste affiché sur l'écran de la voiture tant qu'il n'est pas réglé. Quand vous les changez, notez « Pneus avant » ou « Pneus arrière » dans l'historique, avec la date, le kilométrage, le prix et la facture : vous saurez toujours l'âge de vos pneus sans devoir lire le flanc.</p>
+<p class="sources">Sources : Michelin, Continental et Allopneus (témoins d'usure, lecture du code DOT, âge des pneus), Allianz et préfecture des Alpes-de-Haute-Provence pour la limite légale française, consultés le 4 décembre 2026.</p>""",
+ "Pneus : quand les changer", "Témoins d'usure, date de fabrication et défauts visibles.",
+ ["freins-plaquettes-usure.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-04", publie="2026-12-04")
+
 write_articles()
 
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-ordre = ["courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
+ordre = ["pneus-quand-changer.html", "freins-plaquettes-usure.html", "courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
          "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
 cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
@@ -659,7 +733,7 @@ def accueil(lang):
     page = (head(T["fichier"], T["titre"], T["desc"], lang=lang, alt=alt, jsonld=ld, og_type="website")
             + header(lang, switch=switch) + (fr(corps) if lang == "fr" else corps) + footer(lang))
     open(T["fichier"], "w", encoding="utf-8").write(page)
-    SITEMAP.append((T["fichier"], MAJ))
+    SITEMAP.append((T["fichier"], date_reelle(T["fichier"], T, corps)))
 
 
 accueil("fr")
@@ -712,7 +786,7 @@ simple("support-en.html", "Support — Rodo",
 simple("confidentialite.html", "Politique de confidentialité — Rodo",
  "Politique de confidentialité de Rodo : données locales par défaut, synchronisation iCloud facultative, autorisations demandées, Face ID.",
  "Politique de confidentialité",
- f"Dernière mise à jour · {date_fr(MAJ)}",
+ f"Dernière mise à jour · {date_fr(CONFIDENTIALITE_MAJ)}",
  f"""<div class="note"><strong>Par défaut, rien ne quitte votre téléphone.</strong> Voitures, historique d'entretien, documents et photos restent uniquement dans l'app, sur cet appareil.</div>
 <h2>Données locales</h2>
 <p>Sans connexion à un compte, Rodo fonctionne entièrement en local : aucune donnée n'est envoyée où que ce soit, ni vers un serveur de l'éditeur, ni vers un tiers. Désinstaller l'app sans avoir exporté de sauvegarde efface ces données définitivement — c'est pour cette raison que Rodo propose un export manuel (<code>Réglages → Compte &amp; sauvegarde</code>).</p>
@@ -783,4 +857,5 @@ open("404.html", "w", encoding="utf-8").write(page404)
 # Plan du site, à déclarer dans Google Search Console (robots.txt devrait être à la racine de simodi.github.io : hors de ce dépôt).
 urls = "".join(f"<url><loc>{BASE + ('' if f == 'index.html' else f)}</loc><lastmod>{d}</lastmod></url>" for f, d in SITEMAP)
 open("sitemap.xml", "w", encoding="utf-8").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
+json.dump(DATES, open(DATES_FICHIER, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
 print(len(SITEMAP), "pages + 404 + sitemap.xml")
