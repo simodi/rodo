@@ -212,7 +212,7 @@ CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</
 # Le nom du fichier porte une empreinte du contenu : un titre modifié donne un nouveau nom, que WhatsApp et Facebook
 # rechargent au lieu de garder l'ancienne image en cache. Rendu par Chrome sans fenêtre, seulement si l'image manque.
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-PICTO_ARTICLE = {"courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
+PICTO_ARTICLE = {"assurance-auto-maroc.html": "papiers", "courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
                  "essuie-glaces-quand-changer.html": "essuie_glace", "vidange-quand-la-faire.html": "huile",
                  "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique",
                  "freins-plaquettes-usure.html": "frein", "pneus-quand-changer.html": "pneu"}
@@ -552,12 +552,30 @@ article("pneus-quand-changer.html",
  "Pneus : quand les changer", "Témoins d'usure, date de fabrication et défauts visibles.",
  ["freins-plaquettes-usure.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-04", publie="2026-12-04")
 
+article("assurance-auto-maroc.html",
+ "Assurance auto au Maroc : ne pas la laisser expirer — Rodo",
+ "Assurance auto au Maroc : ce que risque un conducteur non assuré (jusqu'à 6 000 DH d'amende), l'attestation à garder sur soi, et l'échéance à ne pas rater.",
+ "Assurance auto au Maroc : ce que l'on risque à la laisser expirer",
+ "L'assurance se renouvelle souvent sans y penser, jusqu'au jour où l'échéance passe inaperçue. Au Maroc, rouler sans elle coûte cher, et pas seulement en amende.",
+ """<div class="note"><strong>À retenir :</strong> l'assurance de responsabilité civile est obligatoire pour toute voiture qui circule. L'attestation n'est valable que pour la période qui y est écrite : notez sa date de fin.</div>
+<h2>Ce que dit la loi</h2>
+<p>Le Code des assurances (loi 17-99) oblige tout propriétaire d'une voiture qui circule sur la voie publique à l'assurer au moins en <strong>responsabilité civile</strong> : les dommages causés aux autres. Les garanties en plus (vol, incendie, bris de glace, tous risques) restent au choix.</p>
+<h2>Ce que l'on risque</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("papiers", "Attestation", cls="orange") + """</div><p><strong>Attestation oubliée :</strong> le conducteur qui ne peut pas présenter le document prouvant l'assurance encourt une amende de <strong>200 à 400 DH</strong> (article 130).</p></li><li><div class="boutons">""" + tuile("danger", "Sans assurance", cls="rouge") + """</div><p><strong>Rouler sciemment sans assurance :</strong> de <strong>1 200 à 6 000 DH</strong> d'amende et jusqu'à <strong>6 mois</strong> d'emprisonnement, ou l'une des deux peines ; l'amende maximale peut doubler en cas de récidive (article 131).</p></li><li><div class="boutons">""" + tuile("recu", "Accident", cls="rouge") + """</div><p><strong>En cas d'accident, le vrai risque :</strong> sans assurance, personne ne paie à votre place les dommages causés aux autres. Les victimes sont indemnisées par le Fonds de garantie des accidents de la circulation, mais le propriétaire et le conducteur de la voiture non assurée en sont exclus (article 134), et le responsable peut devoir rembourser.</p></li></ul>
+<h2>Trois gestes pour ne pas se faire surprendre</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("delai", "Échéance", cls="neutre") + """</div><p><strong>Repérez la date de fin</strong> sur votre attestation : c'est elle qui compte, pas la date à laquelle vous avez payé.</p></li><li><div class="boutons">""" + tuile("paiement", "Renouveler", cls="neutre") + """</div><p><strong>Renouvelez avant l'échéance</strong>, pas le jour même : comparez deux ou trois offres un mois avant, c'est le moment où vous avez le choix.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Dans la voiture", cls="neutre") + """</div><p><strong>Gardez l'attestation dans la voiture</strong> avec la carte grise et votre permis, et remplacez-la dès que la nouvelle arrive.</p></li></ol>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, l'assurance a sa ligne dans les papiers de chaque voiture : photographiez l'attestation, Rodo lit la date d'échéance et vous la propose. Il vous rappelle ensuite l'échéance <strong>un mois puis une semaine avant</strong>, et toucher le rappel ouvre directement les papiers de la voiture. Les scans sont protégés par Face ID.</p>
+<p class="sources">Sources : Code des assurances (loi 17-99), version consolidée publiée par l'ACAPS, articles 120, 130, 131 et 134, consulté le 4 décembre 2026. Les montants peuvent changer avec la loi : en cas de doute, renseignez-vous auprès de votre assureur.</p>""",
+ "Assurance auto au Maroc", "Ce que l'on risque à la laisser expirer, et comment l'éviter.",
+ ["vignette-maroc-2027.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-10", publie="2026-12-10")
+
 write_articles()
 
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-ordre = ["pneus-quand-changer.html", "freins-plaquettes-usure.html", "courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
+ordre = ["assurance-auto-maroc.html", "pneus-quand-changer.html", "freins-plaquettes-usure.html", "courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
          "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
 cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
