@@ -68,6 +68,7 @@ PICTOS = {
     "bruit": _PAREBRISE + '<path d="M34 43L20 25"/><path d="M42 26a6 6 0 0 1 0 8M47 22a12 12 0 0 1 0 16"/>',
     "gouttes": _PAREBRISE + '<path d="M22 30c-2 3-2 5 0 6s2-3 0-6zM34 26c-2 3-2 5 0 6s2-3 0-6zM40 36c-2 3-2 5 0 6s2-3 0-6zM27 38c-2 3-2 5 0 6s2-3 0-6z"/>',
     "carte_grise": _DOC + '<path d="M22 26h20M22 34h20M22 42h10"/><path d="M36 42h6"/>',
+    "permis": '<path d="M6 14h52a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z"/><circle cx="19" cy="27" r="5"/><path d="M10 42c1-6 5-8 9-8s8 2 9 8M36 24h16M36 32h16M36 40h9"/>',
     "paiement": '<path d="M21 6h22a4 4 0 0 1 4 4v44a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z"/><path d="M28 12h8"/><path d="M24 33l6 6 11-12"/>',
     "recu": '<path d="M16 6h32v52l-5.3-4-5.3 4-5.4-4-5.3 4-5.4-4-5.3 4z"/><path d="M23 18h18M23 26h18M23 34h10"/><path d="M35 42h6"/>',
     "historique": '<path d="M18 10h28v48H18z"/><path d="M26 6h12v8H26z"/><path d="M24 26h4M32 26h8M24 36h4M32 36h8M24 46h4M32 46h8"/>',
@@ -104,6 +105,53 @@ def tuile(cle, legende, etat="", cls="on"):
 def mini(cle):
     """Petit pictogramme en tête d'une ligne de tableau (calendrier d'entretien)."""
     return f'<svg class="mini" viewBox="0 0 64 64" aria-hidden="true">{PICTOS[cle]}</svg>'
+
+# Drapeaux dessinés (et non en émojis : Windows affiche « FR » et « MA » à la place).
+_FR = '<svg class="drapeau" viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg>'
+_MA = '<svg class="drapeau" viewBox="0 0 30 20" aria-hidden="true"><path fill="#c1272d" d="M0 0h30v20H0z"/><path fill="none" stroke="#006233" stroke-width="1.1" stroke-linejoin="round" d="M15 4.6l3.2 9.8-8.4-6h10.4l-8.4 6z"/></svg>'
+DRAPEAUX = {"fr": _FR, "ma": _MA, "deux": _FR + _MA}
+LIBELLES = {"fr": "Selon la loi française", "ma": "Selon la loi marocaine", "deux": "Valable en France et au Maroc"}
+# Pays de chaque article. Un conseil d'entretien vaut partout ; un papier dépend de la loi d'un pays.
+PAYS = {"papiers-voiture-france.html": "fr", "controle-technique.html": "fr", "assurance-auto-france.html": "fr",
+        "carte-grise-france.html": "fr", "permis-conduire-france.html": "fr", "crit-air-zfe-france.html": "fr",
+        "papiers-voiture-maroc.html": "ma", "vignette-maroc-2027.html": "ma", "assurance-auto-maroc.html": "ma",
+        "visite-technique-maroc.html": "ma", "carte-grise-mutation-maroc.html": "ma", "permis-conduire-renouvellement-maroc.html": "ma"}
+# La même démarche dans l'autre pays, proposée en haut de l'article : un lecteur arrivé de Google au mauvais endroit la trouve tout de suite.
+JUMELLES = [("papiers-voiture-france.html", "papiers-voiture-maroc.html"), ("controle-technique.html", "visite-technique-maroc.html"),
+            ("assurance-auto-france.html", "assurance-auto-maroc.html"), ("carte-grise-france.html", "carte-grise-mutation-maroc.html"),
+            ("permis-conduire-france.html", "permis-conduire-renouvellement-maroc.html")]
+AUTRE_PAYS = {a: b for a, b in JUMELLES} | {b: a for a, b in JUMELLES}
+
+
+def pays_de(fn):
+    return PAYS.get(fn, "deux")
+
+
+def etiquette(pays, libelle=None):
+    """Drapeau et texte ensemble : le sens ne repose jamais sur le drapeau seul. `libelle` remplace le texte dans un
+    article commun, au-dessus d'un passage qui ne concerne qu'un pays."""
+    return f'<span class="pays">{DRAPEAUX[pays]}{libelle or LIBELLES[pays]}</span>'
+
+
+def passage(pays):
+    return f'<p class="pays-ligne">{etiquette(pays, "En France seulement" if pays == "fr" else "Au Maroc seulement")}</p>'
+
+
+def carte(fn):
+    t, r = ARTICLES[fn]
+    nom = {"fr": "France", "ma": "Maroc", "deux": "France et Maroc"}[pays_de(fn)]
+    return f'<a class="card" href="{fn}"><em class="pays">{DRAPEAUX[pays_de(fn)]}{nom}</em><strong>{t}</strong><span>{r}</span></a>'
+
+
+def bandeau_pays(fn):
+    """Étiquette en haut de l'article, et lien vers la version de l'autre pays quand elle existe."""
+    lien = ""
+    if fn in AUTRE_PAYS:
+        autre = AUTRE_PAYS[fn]
+        question = "Vous vivez en France ? Lisez la version française" if pays_de(autre) == "fr" else "Vous vivez au Maroc ? Lisez la version marocaine"
+        lien = f'<a class="autre-pays" href="{autre}">{question} <span aria-hidden="true">→</span></a>'
+    return f'<div class="pays-ligne">{etiquette(pays_de(fn))}{lien}</div>'
+
 
 PAGES = []          # articles déclarés par article(), écrits par write_articles() une fois tous connus (liens croisés)
 
@@ -168,7 +216,7 @@ def footer(lang="fr"):
         liens = (f'<a href="{STORE}">App Store</a><a href="support-en.html">Support</a><a href="privacy.html">Privacy</a>', "Car maintenance log for iPhone and iPad.")
     else:
         liens = (f'<a href="{STORE}">App Store</a><a href="support.html">Assistance</a><a href="confidentialite.html">Confidentialité</a>'
-                 f'<a href="mentions-legales.html">Mentions légales</a>', "Le carnet d'entretien de votre voiture, sur iPhone et iPad.")
+                 f'<a href="index.html#conseils">Conseils</a><a href="papiers-voiture-france.html">Papiers en France</a><a href="papiers-voiture-maroc.html">Papiers au Maroc</a><a href="mentions-legales.html">Mentions légales</a>', "Le carnet d'entretien de votre voiture, sur iPhone et iPad.")
     return (f'</main><footer class="site"><div class="wrap foot"><div><a class="brand" href="{"index-en.html" if lang == "en" else "index.html"}">Rodo<span>.</span></a>'
             f'<p>{liens[1]}</p></div><nav class="foot-links">{liens[0]}</nav></div></footer></body></html>')
 
@@ -186,7 +234,7 @@ def toc(body):
     return body, titres
 
 
-def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True):
+def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True, bandeau=""):
     """Bande de titre pleine largeur, puis texte (65 caractères par ligne au plus, pour rester lisible) et colonne
     latérale : sommaire et rappel de l'app, collée en haut de l'écran pendant la lecture."""
     body, titres = toc(body)
@@ -199,7 +247,7 @@ def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True):
                   else '<p><strong>Rodo</strong>, the maintenance log for your car. Free on iPhone and iPad.</p>')
                + f'<a class="btn" href="{STORE}">{"Télécharger" if lang == "fr" else "Download"}</a></div>')
     aside = f'<aside class="side"><div class="sticky">' + (f'<p class="label">{som_titre}</p><ol class="toc">{sommaire}</ol>' if titres else "") + app + '</div></aside>'
-    return (f'<div class="progress" aria-hidden="true"></div><section class="band-head"><div class="wrap"><h1>{h1}</h1>{meta}<p class="lede">{lede}</p></div></section>'
+    return (f'<div class="progress" aria-hidden="true"></div><section class="band-head"><div class="wrap">{bandeau}<h1>{h1}</h1>{meta}<p class="lede">{lede}</p></div></section>'
             f'<div class="wrap article-layout"><article class="prose">{body}</article>{aside}</div>')
 
 
@@ -212,7 +260,7 @@ CTA = f"""<div class="cta"><h2 class="cta-title">Gardez tout ça sans y penser</
 # Le nom du fichier porte une empreinte du contenu : un titre modifié donne un nouveau nom, que WhatsApp et Facebook
 # rechargent au lieu de garder l'ancienne image en cache. Rendu par Chrome sans fenêtre, seulement si l'image manque.
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-PICTO_ARTICLE = {"assurance-auto-maroc.html": "papiers", "courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
+PICTO_ARTICLE = {"papiers-voiture-france.html": "historique", "visite-technique-maroc.html": "phare", "assurance-auto-france.html": "papiers", "carte-grise-france.html": "carte_grise", "permis-conduire-france.html": "permis", "crit-air-zfe-france.html": "PICTO_AIR", "papiers-voiture-maroc.html": "historique", "carte-grise-mutation-maroc.html": "carte_grise", "permis-conduire-renouvellement-maroc.html": "permis", "assurance-auto-maroc.html": "papiers", "courroie-de-distribution.html": "courroie", "controle-technique.html": "phare", "vignette-maroc-2027.html": "recu", "buee-pare-brise.html": "PICTO_PAREBRISE",
                  "essuie-glaces-quand-changer.html": "essuie_glace", "vidange-quand-la-faire.html": "huile",
                  "calendrier-entretien-voiture.html": "cle", "vendre-voiture-prouver-entretien.html": "historique",
                  "freins-plaquettes-usure.html": "frein", "pneus-quand-changer.html": "pneu"}
@@ -273,12 +321,12 @@ def write_articles():
     for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
         date = date_reelle(fn, title, desc, h1, lede, body, related, defaut=date)
         jsonld["dateModified"] = date
-        liens = "".join(f'<a class="card" href="{r}"><strong>{ARTICLES[r][0]}</strong><span>{ARTICLES[r][1]}</span></a>' for r in related)
+        liens = "".join(carte(r) for r in related)
         contenu = body + CTA + f'<h2 class="also">À lire aussi</h2><div class="cards">{liens}</div>'
         image = image_article(fn, h1)
         jsonld["image"] = BASE + image
         out = (head(fn, title, desc, jsonld=jsonld, image=image) + header() +
-               fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">Mis à jour le {date_fr(date)}</p>')) + footer())
+               fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">Mis à jour le {date_fr(date)}</p>', bandeau=bandeau_pays(fn))) + footer())
         open(fn, "w", encoding="utf-8").write(out)
         SITEMAP.append((fn, date))
 
@@ -304,12 +352,14 @@ def simple(fn, title, desc, h1, lede, body, lang="fr", alt=None, switch=None, da
 
 article("vignette-maroc-2027.html",
  "Vignette 2027 au Maroc : montants et date limite — Rodo",
- "Vignette 2027 au Maroc : à payer du 1er au 31 janvier. Les montants selon la puissance fiscale et le carburant, et comment payer en ligne.",
+ "Vignette 2027 au Maroc : à payer du 1er au 31 janvier. Calculez le montant de votre voiture, payez en ligne, et régularisez les anciens impayés.",
  "Vignette 2027 au Maroc : montants, date limite et paiement",
  "La vignette (taxe spéciale annuelle sur les véhicules) se paie chaque année en janvier. Voici les repères pour la payer à temps, sans file d'attente.",
  """<div class="note"><strong>À retenir :</strong> paiement du 1er au 31 janvier 2027. Après cette date, une majoration s'applique.</div>
 <h2>Combien coûte la vignette ?</h2>
-<p>Le montant dépend de deux informations écrites sur votre carte grise : la <strong>puissance fiscale</strong> (en chevaux fiscaux, CV) et le <strong>carburant</strong>. Voici le barème appliqué ces dernières années pour une voiture de particulier :</p>
+<p>Le montant dépend de deux informations écrites sur votre carte grise : la <strong>puissance fiscale</strong> (en chevaux fiscaux, CV) et le <strong>carburant</strong>. Choisissez les vôtres :</p>
+<div class="calcul" id="calcul-vignette" hidden><p class="label">Votre vignette</p><div class="champs"><label>Puissance fiscale<select id="v-cv"><option value="0">Moins de 8 CV</option><option value="1">8 à 10 CV</option><option value="2">11 à 14 CV</option><option value="3">15 CV et plus</option></select></label><label>Carburant<select id="v-carb"><option value="0">Essence</option><option value="1">Diesel</option><option value="2">100 % électrique</option></select></label></div><p class="resultat"><output id="v-montant" for="v-cv v-carb">350 DH</output><span>à payer avant le 31 janvier 2027</span></p></div>
+<p>Le barème complet, appliqué ces dernières années pour une voiture de particulier :</p>
 <div class="tbl"><table class="cartes"><thead><tr><th>Puissance fiscale</th><th>Essence</th><th>Diesel</th></tr></thead><tbody>
 <tr><td data-label="Puissance">Moins de 8 CV</td><td data-label="Essence">350 DH</td><td data-label="Diesel">700 DH</td></tr>
 <tr><td data-label="Puissance">8 à 10 CV</td><td data-label="Essence">650 DH</td><td data-label="Diesel">1 500 DH</td></tr>
@@ -317,7 +367,7 @@ article("vignette-maroc-2027.html",
 <tr><td data-label="Puissance">15 CV et plus</td><td data-label="Essence">8 000 DH</td><td data-label="Diesel">20 000 DH</td></tr>
 </tbody></table></div>
 <p>Les voitures 100 % électriques en sont exonérées. Pour les hybrides, les informations publiées se contredisent : vérifiez votre cas sur le site officiel avant de payer.</p>
-<div class="note"><strong>Et en 2027 ?</strong> Le projet de loi de finances 2027 ne touche pas à ce barème : il ajoute seulement des exonérations pour des organismes précis (Coupe du monde 2030 notamment). La loi doit encore être votée définitivement et publiée avant le 31 décembre. Le montant exact de votre voiture s'affiche au moment du paiement sur le site officiel : c'est lui qui fait foi.</div>
+<div class="note"><strong>Et en 2027 ?</strong> Le projet de loi de finances 2027 ne touche pas à ce barème : il ajoute seulement des exonérations pour des organismes précis (Coupe du monde 2030 notamment). Il a été voté le 7 décembre 2026 ; au 23 décembre, nous n'avons pas trouvé sa publication au Bulletin officiel. Le montant exact de votre voiture s'affiche au moment du paiement sur le site officiel : c'est lui qui fait foi.</div>
 <h2>Quand la payer ?</h2>
 <ul><li><strong>Voiture déjà en circulation :</strong> du 1er au 31 janvier de chaque année.</li>
 <li><strong>Voiture neuve mise en circulation dans l'année :</strong> dans un délai qui court à partir de la carte grise. Renseignez-vous au moment de l'achat.</li></ul>
@@ -326,12 +376,18 @@ article("vignette-maroc-2027.html",
 <p>Payer en retard coûte plus cher : une pénalité et une majoration s'ajoutent au montant, de l'ordre de <strong>10 % dès février</strong> selon les guides consultés, puis un peu plus chaque mois. Le plus simple est de ne pas dépasser le 31 janvier.</p>
 <h2>Comment la payer ?</h2>
 <ol class="reglages"><li><div class="boutons">""" + tuile("carte_grise", "Carte grise", cls="neutre") + """</div><p><strong>Prenez la carte grise.</strong> La puissance fiscale et le carburant qui y figurent fixent le montant.</p></li><li><div class="boutons">""" + tuile("paiement", "En ligne", cls="neutre") + """</div><p><strong>Payez en ligne,</strong> sur le site officiel <a href="https://www.mavignette.ma">mavignette.ma</a> ou depuis l'application de votre banque, dès les premiers jours de janvier.</p></li><li><div class="boutons">""" + tuile("recu", "Reçu", cls="neutre") + """</div><p><strong>Gardez le reçu.</strong> C'est lui qui prouve le paiement en cas de contrôle ou de vente de la voiture.</p></li></ol>
+<h2>Des vignettes impayées sur une voiture de plus de 10 ans ?</h2>
+<p>Le Parlement a ajouté à la loi de finances 2027 une régularisation exceptionnelle. Pour une voiture de <strong>plus de dix ans</strong>, les vignettes impayées d'<strong>avant 2026</strong> seraient effacées, avec leurs pénalités.</p>
+<ul><li><strong>La condition :</strong> payer la vignette due au titre de <strong>2026</strong>, entre le 1er janvier et le 31 décembre 2027.</li>
+<li><strong>Ce n'est pas automatique :</strong> sans ce paiement, les arriérés restent dus.</li>
+<li><strong>Ce n'est pas une exonération :</strong> la vignette 2027 et les suivantes restent à payer.</li></ul>
+<div class="note">Attendez la publication de la loi au Bulletin officiel, ou demandez confirmation à la Direction générale des impôts, avant de compter dessus.</div>
 <h2>Ne plus l'oublier</h2>
 <p>La vignette tombe toujours en janvier, au moment où l'on pense à tout sauf à la voiture. Notez la date, et gardez le reçu au même endroit que la carte grise et l'assurance.</p>
 <p>Dans Rodo, la vignette a sa ligne dans les documents de la voiture : la date limite du 31 janvier est proposée d'office, et vous pouvez photographier le reçu. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
-<p class="sources">Sources : barème et dates recoupés sur plusieurs guides marocains (O'Voiture, Wafir, Virage, Infopratique) et le site officiel mavignette.ma, consultés le 3 décembre 2026 ; projet de loi de finances 2027 (n° 60-26), texte déposé au Parlement, lu le 4 décembre 2026 : articles 260 (exonérations) modifié, 262 (tarifs) inchangé. La page de la Direction générale des impôts n'a pas pu être lue directement.</p>""",
- "Vignette 2027 au Maroc", "Montants, date limite du 31 janvier et paiement en ligne.",
- ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
+<p class="sources">Sources : barème et dates recoupés sur plusieurs guides marocains (O'Voiture, Wafir, Virage, Infopratique) et le site officiel mavignette.ma, consultés le 3 décembre 2026 ; projet de loi de finances 2027 (n° 60-26), texte déposé au Parlement, lu le 4 décembre 2026 : articles 260 (exonérations) modifié, 262 (tarifs) inchangé. La page de la Direction générale des impôts n'a pas pu être lue directement. Arriérés des voitures de plus de dix ans : Finances News Hebdo (8 décembre 2026) et Auditus (9 décembre 2026), consultés le 23 décembre 2026.</p>""",
+ "Vignette 2027 au Maroc", "Calculez le montant, et payez avant le 31 janvier.",
+ ["papiers-voiture-maroc.html", "carte-grise-mutation-maroc.html", "assurance-auto-maroc.html"], publie="2026-12-03")
 
 
 article("courroie-de-distribution.html",
@@ -350,7 +406,8 @@ article("courroie-de-distribution.html",
 <p>Certains moteurs n'ont pas de courroie mais une <strong>chaîne de distribution</strong>, en métal, prévue pour durer beaucoup plus longtemps et souvent sans échéance fixe. Elle n'est pas éternelle pour autant : un bruit métallique au démarrage doit faire consulter. Pour savoir ce qu'a votre moteur, regardez le carnet ou demandez au garage, avec la carte grise.</p>
 <h2>Ce que le garage change en même temps</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("courroie", "Courroie", cls="neutre") + """</div><p><strong>La courroie et ses galets</strong> (tendeur et enrouleurs) : on change le kit complet, parce qu'un galet usé peut faire casser une courroie neuve.</p></li><li><div class="boutons">""" + tuile("refroidissement", "Pompe à eau", cls="neutre") + """</div><p><strong>La pompe à eau</strong>, quand elle est entraînée par la courroie : l'accès est déjà ouvert, et la changer plus tard obligerait à tout redémonter.</p></li></ul>
-<p>Comptez en général entre 400 et 700 € dans un garage indépendant en France pour le kit avec pompe à eau, posé. Les écarts sont larges selon le moteur (de 250 à plus de 1 000 €) : demandez un devis qui précise « kit complet avec pompe à eau ».</p>
+<h2>Combien ça coûte en France ?</h2>
+""" + passage("fr") + """<p>Comptez en général entre 400 et 700 € dans un garage indépendant pour le kit avec pompe à eau, posé. Les écarts sont larges selon le moteur (de 250 à plus de 1 000 €) : demandez un devis qui précise « kit complet avec pompe à eau ».</p>
 <h2>Le cas des courroies qui baignent dans l'huile</h2>
 <p>Quelques moteurs ont une courroie dite « humide », qui tourne dans l'huile moteur. Le plus connu est le 1.2 PureTech essence de Peugeot, Citroën, DS et Opel, dans ses versions antérieures à 2023 : son intervalle a été ramené à <strong>100 000 km ou 6 ans</strong>. Sur ces moteurs, la qualité et la fréquence des vidanges comptent beaucoup, et la courroie peut être contrôlée à l'atelier avec un outil de mesure. Si vous avez ce moteur, demandez au garage où en est la vôtre.</p>
 <h2>Si vous achetez d'occasion</h2>
@@ -362,19 +419,16 @@ article("courroie-de-distribution.html",
  ["vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"], publie="2026-12-03")
 
 article("controle-technique.html",
- "Contrôle ou visite technique : éviter la contre-visite — Rodo",
- "Visite technique au Maroc, contrôle technique en France : quand y aller, les résultats, et 10 minutes de vérifications pour éviter la contre-visite.",
- "Contrôle technique : quand le faire, et comment éviter la contre-visite",
+ "Contrôle technique en France : dates et résultats — Rodo",
+ "Contrôle technique en France : quand le passer, les trois résultats, l'amende, et 10 minutes de vérifications pour éviter la contre-visite.",
+ "Contrôle technique en France : quand le faire, et comment éviter la contre-visite",
  "Une bonne partie des contre-visites tient à une ampoule grillée ou à un pneu usé : des défauts qu'on aurait vus soi-même en dix minutes, la veille.",
- """<div class="note"><strong>À retenir :</strong> au Maroc, on parle de visite technique, faite dans un centre agréé, en général chaque année une fois la voiture assez âgée. En France, premier contrôle avant les 4 ans de la voiture, puis tous les 2 ans, et 2 mois pour la contre-visite.</div>
-<h2>Au Maroc : la visite technique</h2>
-<p>La visite technique se fait dans un <strong>centre agréé</strong>. Les informations publiées ne concordent pas tout à fait : la plupart indiquent une première visite autour de <strong>5 ans</strong> après la première mise en circulation, puis une visite <strong>chaque année</strong>. Le centre vous confirmera la règle qui s'applique à votre voiture. Comptez de l'ordre de <strong>200 à 320 DH</strong> selon le carburant.</p>
-<p>Prenez la carte grise et le procès-verbal de la visite précédente. Les défauts qui font refuser une voiture sont les mêmes qu'en France, et la plupart se voient sans outil : la liste ci-dessous vaut des deux côtés.</p>
-<h2>En France : quand passer le contrôle ?</h2>
-<p><strong>En France</strong>, une voiture particulière passe son premier contrôle technique dans les 6 mois qui précèdent le 4e anniversaire de sa première mise en circulation (la date est sur la carte grise, case B). Ensuite, c'est tous les 2 ans. Pour vendre une voiture de plus de 4 ans, il faut aussi remettre à l'acheteur un contrôle de moins de 6 mois.</p>
-<p>Rouler sans contrôle à jour expose à une amende, et l'assureur peut s'en servir en cas de sinistre lié à l'état de la voiture. La date du prochain contrôle est indiquée sur le procès-verbal remis à la fin de la visite.</p>
-<div class="note">Le prix n'est pas fixé par l'État en France : chaque centre affiche le sien, et les écarts sont importants d'une ville à l'autre. Comparer deux ou trois centres proches vaut la peine.</div>
-<h2>Les trois résultats possibles (France)</h2>
+ """<div class="note"><strong>À retenir :</strong> premier contrôle avant les 4 ans de la voiture, puis tous les 2 ans, et 2 mois pour la contre-visite.</div>
+<h2>Quand passer le contrôle ?</h2>
+<p>Une voiture particulière passe son premier contrôle technique dans les 6 mois qui précèdent le 4e anniversaire de sa première mise en circulation (la date est sur la carte grise, case B). Ensuite, c'est tous les 2 ans. Pour vendre une voiture de plus de 4 ans, il faut aussi remettre à l'acheteur un contrôle de moins de 6 mois.</p>
+<p>Rouler sans contrôle à jour expose à une amende, en général de <strong>135 €</strong>, et l'assureur peut s'en servir en cas de sinistre lié à l'état de la voiture. La date du prochain contrôle est indiquée sur le procès-verbal remis à la fin de la visite.</p>
+<div class="note">Le prix n'est pas fixé par l'État : chaque centre affiche le sien, et les écarts sont importants d'une ville à l'autre. Comparer deux ou trois centres proches vaut la peine.</div>
+<h2>Les trois résultats possibles</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("papiers", "Favorable", "A", cls="neutre") + """</div><p><strong>Favorable.</strong> Aucune défaillance majeure ni critique. D'éventuelles défaillances mineures sont notées, sans contre-visite : c'est le moment de les faire réparer tranquillement.</p></li><li><div class="boutons">""" + tuile("delai", "Défavorable", "S", cls="orange") + """</div><p><strong>Défaillance majeure : contre-visite.</strong> Vous pouvez encore rouler, mais vous avez 2 mois pour réparer et faire la contre-visite. Passé ce délai, il faut repasser un contrôle complet, et le payer à nouveau.</p></li><li><div class="boutons">""" + tuile("danger", "Critique", "R", cls="rouge") + """</div><p><strong>Défaillance critique.</strong> Le contrôle ne vaut que pour le jour même : dès le lendemain, la voiture ne doit plus rouler tant qu'elle n'est pas réparée et repassée en contre-visite. Prévoyez donc de quoi rentrer.</p></li></ul>
 <h2>Les défauts qui reviennent le plus souvent</h2>
 <p>Les bilans publiés chaque année placent toujours les mêmes postes en tête des contre-visites : l'<strong>éclairage</strong> et les <strong>pneus</strong>, devant les freins. Environ une voiture sur cinq repart avec une contre-visite, et beaucoup de ces défauts se voient sans outil.</p>
@@ -384,9 +438,9 @@ article("controle-technique.html",
 <h2>Comment Rodo vous aide</h2>
 <p>Dans Rodo, le contrôle technique a sa ligne dans les documents de chaque voiture : vous y notez sa date de fin de validité et vous photographiez le procès-verbal, qui reste à portée de main pour la contre-visite ou la vente. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
 <p>Le Check Day, la petite liste de vérifications de la semaine, passe justement par les postes qui font échouer le plus de contrôles : feux, pneus, essuie-glaces et niveaux. Fait régulièrement, il évite de les découvrir le jour de la visite.</p>
-<p class="sources">Sources : service-public.fr (contrôle technique d'une voiture), ministère de la Transition écologique et ministère de l'Économie pour la France ; DEKRA Maroc, Salama et plusieurs guides marocains pour la visite technique, consultés le 3 décembre 2026. Aucune page officielle marocaine n'a pu être lue directement : vérifiez auprès d'un centre agréé.</p>""",
+<p class="sources">Sources : service-public.gouv.fr (contrôle technique d'une voiture, fiche relue le 23 décembre 2026), ministère de la Transition écologique et ministère de l'Économie, consultés le 3 décembre 2026.</p>""",
  "Contrôle technique", "Quand le faire, les résultats, et comment éviter la contre-visite.",
- ["calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html", "essuie-glaces-quand-changer.html"], publie="2026-12-03")
+ ["papiers-voiture-france.html", "carte-grise-france.html", "freins-plaquettes-usure.html", "pneus-quand-changer.html"], publie="2026-12-03")
 
 article("buee-pare-brise.html",
  "Buée sur le pare-brise : coupez la recirculation — Rodo",
@@ -449,10 +503,10 @@ article("vidange-quand-la-faire.html",
 <p>Certains usages fatiguent l'huile plus vite : petits trajets en ville où le moteur ne chauffe jamais complètement, embouteillages, grosse chaleur, routes poussiéreuses, remorquage. Dans ces cas, rapprochez la vidange, par exemple vers 7 500 à 10 000 km.</p>
 <div class="note">Ce sont des repères généraux. En cas de doute, demandez à votre garagiste ce que recommande le constructeur pour votre modèle.</div>
 <h2>Au Maroc : souvent des « conditions sévères »</h2>
-<p>Les carnets d'entretien ont presque tous deux colonnes : usage normal et <strong>conditions sévères</strong>. Ce qui fait basculer dans la seconde, c'est justement le quotidien de beaucoup de conducteurs au Maroc : la <strong>chaleur</strong> de l'été, la <strong>poussière</strong> des pistes et des chantiers, les petits trajets et les bouchons en ville. Chercher la colonne « conditions sévères » de votre carnet est souvent plus juste que de prendre l'intervalle normal.</p>
+""" + passage("ma") + """<p>Les carnets d'entretien ont presque tous deux colonnes : usage normal et <strong>conditions sévères</strong>. Ce qui fait basculer dans la seconde, c'est justement le quotidien de beaucoup de conducteurs au Maroc : la <strong>chaleur</strong> de l'été, la <strong>poussière</strong> des pistes et des chantiers, les petits trajets et les bouchons en ville. Chercher la colonne « conditions sévères » de votre carnet est souvent plus juste que de prendre l'intervalle normal.</p>
 <p>La poussière touche aussi le <strong>filtre à air</strong> : si vous roulez souvent sur piste, faites-le contrôler à chaque vidange.</p>
 <h2>Combien coûte une vidange au Maroc ?</h2>
-<p>Les sites marocains consultés situent une vidange simple, huile et filtre à huile compris, autour de <strong>350 à 700 DH</strong> pour une citadine. Le prix monte avec la quantité d'huile (gros moteur), une huile haut de gamme exigée par le constructeur ou un passage chez le concessionnaire.</p>
+""" + passage("ma") + """<p>Les sites marocains consultés situent une vidange simple, huile et filtre à huile compris, autour de <strong>350 à 700 DH</strong> pour une citadine. Le prix monte avec la quantité d'huile (gros moteur), une huile haut de gamme exigée par le constructeur ou un passage chez le concessionnaire.</p>
 <div class="note">Avant d'accepter le devis, vérifiez trois choses : la <strong>norme d'huile</strong> (elle est dans le carnet, par exemple ACEA C3 ou une norme du constructeur), la quantité, et le changement du filtre. Une huile moins chère mais à la mauvaise norme n'est pas une économie.</div>
 <h2>Deux voyants à connaître</h2>
 <ul class="reglages">
@@ -489,9 +543,9 @@ article("calendrier-entretien-voiture.html",
  f"""<div class="tbl"><table class="cartes"><thead><tr><th>Élément</th><th>Repère habituel</th><th>À savoir</th></tr></thead><tbody>{lignes}</tbody></table></div>
 <div class="note">Ces repères sont généraux. Chaque modèle a ses propres intervalles, indiqués dans son carnet d'entretien.</div>
 <h2>Les échéances qui ne sont pas mécaniques</h2>
-<p>Pensez aussi aux dates : assurance, <a href="controle-technique.html">contrôle technique</a>, carte grise et, au Maroc, la <a href="vignette-maroc-2027.html">vignette à payer en janvier</a>. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""",
+<p>Pensez aussi aux dates : assurance, <a href="controle-technique.html">contrôle technique</a> ou <a href="visite-technique-maroc.html">visite technique</a>, carte grise et, au Maroc, la <a href="vignette-maroc-2027.html">vignette à payer en janvier</a>. Elles se rappellent par le calendrier plutôt que par le kilométrage, et ce sont celles qu'on oublie le plus souvent.</p>""",
  "Calendrier d'entretien", "Quoi faire et quand, élément par élément.",
- ["vidange-quand-la-faire.html", "controle-technique.html", "vignette-maroc-2027.html"])
+ ["vidange-quand-la-faire.html", "courroie-de-distribution.html", "papiers-voiture-france.html", "papiers-voiture-maroc.html"])
 
 article("vendre-voiture-prouver-entretien.html",
  "Vendre sa voiture : prouver son entretien — Rodo",
@@ -501,16 +555,16 @@ article("vendre-voiture-prouver-entretien.html",
  """<h2>Ce que cherche vraiment l'acheteur</h2>
 <p>Un acheteur d'occasion a peur de deux choses : la panne cachée et le kilométrage qui ne correspond pas à l'état de la voiture. Tout ce que vous pouvez montrer pour lever ces doutes améliore votre position quand vient le moment de négocier.</p>
 <h2>Les quatre preuves qui comptent</h2>
-<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "Historique", cls="neutre") + """</div><p><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</p></li><li><div class="boutons">""" + tuile("recu", "Factures", cls="neutre") + """</div><p><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</p></li><li><div class="boutons">""" + tuile("papiers", "Papiers", cls="neutre") + """</div><p><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, <a href="controle-technique.html">contrôle technique</a> de moins de 6 mois en France et, au Maroc, reçu de la vignette.</p></li><li><div class="boutons">""" + tuile("compteur", "Kilométrage", cls="neutre") + """</div><p><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</p></li></ol>
+<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "Historique", cls="neutre") + """</div><p><strong>Un historique daté :</strong> chaque entretien avec sa date, son kilométrage et les pièces changées.</p></li><li><div class="boutons">""" + tuile("recu", "Factures", cls="neutre") + """</div><p><strong>Les factures :</strong> une copie lisible vaut mieux qu'un souvenir. Photographiez-les au fur et à mesure.</p></li><li><div class="boutons">""" + tuile("papiers", "Papiers", cls="neutre") + """</div><p><strong>Des papiers à jour :</strong> carte grise, attestation d'assurance, <a href="controle-technique.html">contrôle technique</a> de moins de 6 mois en France ; au Maroc, <a href="visite-technique-maroc.html">visite technique</a> et reçu de la vignette.</p></li><li><div class="boutons">""" + tuile("compteur", "Kilométrage", cls="neutre") + """</div><p><strong>Un kilométrage cohérent :</strong> des relevés réguliers dans le temps montrent une progression crédible.</p></li></ol>
 <h2>Le problème du carnet papier</h2>
 <p>Il se perd, se froisse, se tache, et personne ne peut vérifier qu'il est complet. Un dossier propre, daté et facile à lire rassure bien davantage.</p>
 <h2>Comment présenter le dossier</h2>
 <p>Mettez-le dans l'annonce plutôt que d'attendre qu'on vous le demande. Une annonce qui annonce « historique complet disponible » attire des acheteurs plus sérieux et fait gagner du temps aux deux côtés.</p>
-<div class="note">Pour les formalités administratives de la vente elle-même, renseignez-vous auprès des services compétents : elles peuvent évoluer.</div>
+<div class="note">La vente se termine par le changement de carte grise, et les règles diffèrent : lisez <a href="carte-grise-france.html">la démarche en France</a> ou <a href="carte-grise-mutation-maroc.html">la démarche au Maroc</a>.</div>
 <h2>Comment Rodo vous aide</h2>
 <p>Rodo garde l'historique au fil de l'eau et génère en un geste un dossier PDF : entretiens, attestation de kilométrage, scans des documents. Le jour de la vente, il est déjà prêt.</p>""",
  "Vendre sa voiture d'occasion", "Comment prouver son entretien à l'acheteur.",
- ["vidange-quand-la-faire.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-03")
+ ["carte-grise-france.html", "carte-grise-mutation-maroc.html", "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html"], date="2026-12-03")
 
 article("freins-plaquettes-usure.html",
  "Plaquettes de frein usées : les signes à connaître — Rodo",
@@ -530,7 +584,7 @@ article("freins-plaquettes-usure.html",
 <p>Dans Rodo, les plaquettes de frein avant, les disques avant et le liquide de frein ont chacun leur ligne dans la frise d'entretien. Quand vous les faites changer, notez-le dans l'historique avec la date, le kilométrage, le prix et la photo de la facture : vous saurez au prochain grincement combien de kilomètres ont tenu les précédentes.</p>
 <p class="sources">Sources : guides freinage d'AD, TotalEnergies, Brembo et Matmut (épaisseurs, signes d'usure, disques), consultés le 4 décembre 2026. Les valeurs exactes de votre voiture sont dans son carnet d'entretien.</p>""",
  "Freins : les signes d'usure", "Grincement, vibrations, pédale molle : quand faire changer.",
- ["controle-technique.html", "calendrier-entretien-voiture.html", "pneus-quand-changer.html"], date="2026-12-04", publie="2026-12-04")
+ ["controle-technique.html", "visite-technique-maroc.html", "pneus-quand-changer.html", "calendrier-entretien-voiture.html"], date="2026-12-04", publie="2026-12-04")
 
 article("pneus-quand-changer.html",
  "Pneus : quand les changer ? Usure et âge — Rodo",
@@ -546,11 +600,14 @@ article("pneus-quand-changer.html",
 <p>La gomme durcit en vieillissant, même sur une voiture qui roule peu, et le soleil accélère ce vieillissement. Les fabricants conseillent de faire contrôler un pneu à partir de <strong>5 ans</strong>, et de le remplacer au plus tard vers <strong>10 ans</strong>, même s'il semble en bon état. Pensez aussi à la roue de secours.</p>
 <h2>3. Ce qui se voit à l'œil</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("usure", "Usure", cls="neutre") + """</div><p><strong>Une usure inégale</strong> : plus marquée sur un bord, elle signale souvent un défaut de parallélisme ou une pression mal réglée.</p></li><li><div class="boutons">""" + tuile("danger", "Hernie", cls="rouge") + """</div><p><strong>Une bosse sur le flanc</strong> (hernie), une entaille profonde ou des fissures : le pneu est à changer, quelle que soit son usure.</p></li><li><div class="boutons">""" + tuile("pneu", "Pression", cls="neutre") + """</div><p><strong>Une pression trop basse</strong> use les bords et fait chauffer le pneu. Vérifiez-la une fois par mois, avec la valeur indiquée sur la portière ou dans le carnet.</p></li></ul>
+<h2>L'hiver en montagne, en France</h2>
+""" + passage("fr") + """<p>Du <strong>1er novembre au 31 mars</strong>, dans certaines communes de 34 départements de montagne, il faut des pneus hiver, ou des chaînes ou chaussettes à neige dans le coffre. Les pneus hiver se reconnaissent au symbole d'une montagne avec un flocon (3PMSF) : avec le marquage « M+S » seul, il faut aussi des chaînes.</p>
+<p>On lit partout que l'oubli coûte 135 €. Selon une réponse du ministère de l'Intérieur au Sénat en février 2026, cette sanction n'était pas encore applicable. En revanche, le panneau rond qui impose les chaînes sur une route enneigée, lui, peut déjà valoir une amende.</p>
 <h2>Comment Rodo vous aide</h2>
 <p>Le Check Day de Rodo, la petite liste de vérifications de la semaine, comprend la pression et l'état des pneus. Un pneu signalé à surveiller reste affiché sur l'écran de la voiture tant qu'il n'est pas réglé. Quand vous les changez, notez « Pneus avant » ou « Pneus arrière » dans l'historique, avec la date, le kilométrage, le prix et la facture : vous saurez toujours l'âge de vos pneus sans devoir lire le flanc.</p>
-<p class="sources">Sources : Michelin, Continental et Allopneus (témoins d'usure, lecture du code DOT, âge des pneus), Allianz et préfecture des Alpes-de-Haute-Provence pour la limite légale française, consultés le 4 décembre 2026.</p>""",
+<p class="sources">Sources : Michelin, Continental et Allopneus (témoins d'usure, lecture du code DOT, âge des pneus), Allianz et préfecture des Alpes-de-Haute-Provence pour la limite légale française, consultés le 4 décembre 2026. Pneus hiver : service-public.gouv.fr (équipements obligatoires), Generali, jechange.fr et guichetcartegrise.com, consultés le 23 décembre 2026.</p>""",
  "Pneus : quand les changer", "Témoins d'usure, date de fabrication et défauts visibles.",
- ["freins-plaquettes-usure.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-04", publie="2026-12-04")
+ ["controle-technique.html", "visite-technique-maroc.html", "freins-plaquettes-usure.html", "calendrier-entretien-voiture.html"], date="2026-12-04", publie="2026-12-04")
 
 article("assurance-auto-maroc.html",
  "Assurance auto au Maroc : ne pas la laisser expirer — Rodo",
@@ -563,21 +620,239 @@ article("assurance-auto-maroc.html",
 <h2>Ce que l'on risque</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("papiers", "Attestation", cls="orange") + """</div><p><strong>Attestation oubliée :</strong> le conducteur qui ne peut pas présenter le document prouvant l'assurance encourt une amende de <strong>200 à 400 DH</strong> (article 130).</p></li><li><div class="boutons">""" + tuile("danger", "Sans assurance", cls="rouge") + """</div><p><strong>Rouler sciemment sans assurance :</strong> de <strong>1 200 à 6 000 DH</strong> d'amende et jusqu'à <strong>6 mois</strong> d'emprisonnement, ou l'une des deux peines ; l'amende maximale peut doubler en cas de récidive (article 131).</p></li><li><div class="boutons">""" + tuile("recu", "Accident", cls="rouge") + """</div><p><strong>En cas d'accident, le vrai risque :</strong> sans assurance, personne ne paie à votre place les dommages causés aux autres. Les victimes sont indemnisées par le Fonds de garantie des accidents de la circulation, mais le propriétaire et le conducteur de la voiture non assurée en sont exclus (article 134), et le responsable peut devoir rembourser.</p></li></ul>
 <h2>Trois gestes pour ne pas se faire surprendre</h2>
-<ol class="reglages"><li><div class="boutons">""" + tuile("delai", "Échéance", cls="neutre") + """</div><p><strong>Repérez la date de fin</strong> sur votre attestation : c'est elle qui compte, pas la date à laquelle vous avez payé.</p></li><li><div class="boutons">""" + tuile("paiement", "Renouveler", cls="neutre") + """</div><p><strong>Renouvelez avant l'échéance</strong>, pas le jour même : comparez deux ou trois offres un mois avant, c'est le moment où vous avez le choix.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Dans la voiture", cls="neutre") + """</div><p><strong>Gardez l'attestation dans la voiture</strong> avec la carte grise et votre permis, et remplacez-la dès que la nouvelle arrive.</p></li></ol>
+<ol class="reglages"><li><div class="boutons">""" + tuile("delai", "Échéance", cls="neutre") + """</div><p><strong>Repérez la date de fin</strong> sur votre attestation : c'est elle qui compte, pas la date à laquelle vous avez payé.</p></li><li><div class="boutons">""" + tuile("paiement", "Renouveler", cls="neutre") + """</div><p><strong>Renouvelez avant l'échéance</strong>, pas le jour même : comparez deux ou trois offres un mois avant, c'est le moment où vous avez le choix.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Dans la voiture", cls="neutre") + """</div><p><strong>Ayez l'attestation à chaque trajet</strong>, avec la carte grise et votre permis, et remplacez-la dès que la nouvelle arrive.</p></li></ol>
 <h2>Comment Rodo vous aide</h2>
 <p>Dans Rodo, l'assurance a sa ligne dans les papiers de chaque voiture : photographiez l'attestation, Rodo lit la date d'échéance et vous la propose. Il vous rappelle ensuite l'échéance <strong>un mois puis une semaine avant</strong>, et toucher le rappel ouvre directement les papiers de la voiture. Les scans sont protégés par Face ID.</p>
 <p class="sources">Sources : Code des assurances (loi 17-99), version consolidée publiée par l'ACAPS, articles 120, 130, 131 et 134, consulté le 4 décembre 2026. Les montants peuvent changer avec la loi : en cas de doute, renseignez-vous auprès de votre assureur.</p>""",
  "Assurance auto au Maroc", "Ce que l'on risque à la laisser expirer, et comment l'éviter.",
- ["vignette-maroc-2027.html", "controle-technique.html", "calendrier-entretien-voiture.html"], date="2026-12-10", publie="2026-12-10")
+ ["papiers-voiture-maroc.html", "vignette-maroc-2027.html", "visite-technique-maroc.html"], date="2026-12-10", publie="2026-12-10")
+
+article("carte-grise-mutation-maroc.html",
+ "Carte grise au Maroc : changer de propriétaire — Rodo",
+ "Acheter ou vendre une voiture d'occasion au Maroc : les étapes de la mutation de la carte grise, le délai de 30 jours, les papiers et le coût en dirhams.",
+ "Carte grise au Maroc : changer de propriétaire après une vente",
+ "La voiture est vendue, les clés sont données. Il reste une formalité, et tant qu'elle n'est pas faite, la voiture est encore au nom du vendeur.",
+ """<div class="note"><strong>À retenir :</strong> l'acheteur a 30 jours après la légalisation du contrat pour déposer le dossier de mutation. La demande commence en ligne, puis se termine en agence.</div>
+<h2>Les étapes, dans l'ordre</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("historique", "En ligne", cls="neutre") + """</div><p><strong>Créez la demande en ligne,</strong> sur <a href="https://www.mutationvehicule.ma">mutationvehicule.ma</a>. Le vendeur saisit la vente et reçoit un code. L'acheteur complète sa partie avec ce code.</p></li><li><div class="boutons">""" + tuile("phare", "Visite", cls="neutre") + """</div><p><strong>Faites la visite de mutation</strong> dans un centre de visite technique. Elle vérifie que la voiture correspond à sa carte grise. Faites-la avant de signer : c'est aussi une protection pour l'acheteur.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Signature", cls="neutre") + """</div><p><strong>Imprimez, signez et légalisez.</strong> Vendeur et acheteur font légaliser leurs signatures à la commune (moqataa). Reportez ensuite la légalisation sur le site.</p></li><li><div class="boutons">""" + tuile("paiement", "Frais", cls="neutre") + """</div><p><strong>Payez les frais de mutation</strong> une fois le contrat validé, et gardez le reçu.</p></li><li><div class="boutons">""" + tuile("papiers", "Dépôt", cls="neutre") + """</div><p><strong>Déposez le dossier</strong> en agence Barid Cash ou Al Barid Bank habilitée, ou au service d'immatriculation. Demandez le reçu : il sert en attendant la nouvelle carte.</p></li></ol>
+<p>Depuis octobre 2026, le dossier peut se déposer du côté de l'acheteur <strong>ou</strong> du vendeur. Avant, il fallait passer par la ville de l'acheteur.</p>
+<h2>Les papiers à préparer</h2>
+<ul><li>la carte grise d'origine, au nom du vendeur ;</li>
+<li>les cartes d'identité du vendeur et de l'acheteur ;</li>
+<li>le formulaire de vente signé et légalisé ;</li>
+<li>le procès-verbal de la visite de mutation ;</li>
+<li>le reçu de la <a href="vignette-maroc-2027.html">vignette</a>, y compris des années précédentes encore dues ;</li>
+<li>le reçu des frais de mutation ;</li>
+<li>la mainlevée de la banque ou de l'organisme de crédit, si la voiture était financée.</li></ul>
+<p>Les listes publiées diffèrent un peu, notamment sur le justificatif de domicile. Prenez-en un : cela peut éviter un second déplacement.</p>
+<h2>Combien ça coûte ?</h2>
+<p>Les frais de mutation suivent une formule simple : <strong>305 DH, plus 50 DH par cheval fiscal</strong>.</p>
+<div class="tbl"><table class="cartes"><thead><tr><th>Puissance fiscale</th><th>Frais de mutation</th></tr></thead><tbody>
+<tr><td data-label="Puissance">6 CV</td><td data-label="Frais">605 DH</td></tr>
+<tr><td data-label="Puissance">8 CV</td><td data-label="Frais">705 DH</td></tr>
+<tr><td data-label="Puissance">10 CV</td><td data-label="Frais">805 DH</td></tr>
+<tr><td data-label="Puissance">12 CV</td><td data-label="Frais">905 DH</td></tr>
+</tbody></table></div>
+<p>Ajoutez la visite de mutation, de l'ordre de 300 DH. En cas de dépôt après les 30 jours, une amende de 500 DH est citée, augmentée de 10 % par mois de retard.</p>
+<h2>Avant d'acheter : trois vérifications</h2>
+<ul><li><strong>Le numéro de châssis</strong> gravé sur la voiture est le même que sur la carte grise.</li>
+<li><strong>Aucune opposition</strong> ne bloque la vente : le site de mutation permet de le vérifier.</li>
+<li><strong>Le kilométrage est crédible</strong> face aux factures. Demandez <a href="vendre-voiture-prouver-entretien.html">l'historique d'entretien</a>.</li></ul>
+<h2>Comment Rodo vous aide</h2>
+<p>Si vous vendez, Rodo réunit l'historique d'entretien, l'attestation de kilométrage et les scans des documents dans un seul PDF. Si vous achetez, ajoutez la voiture dès le premier jour, photographiez la nouvelle carte grise et notez la date de la dernière vidange : vous repartez sur une base claire.</p>
+<p class="sources">Sources : demarchesmaroc.com (mis à jour le 21 décembre 2026), maroctl.com, consonews.ma (28 octobre 2026) et Hespress, consultés le 23 décembre 2026. Ce ne sont pas des sites officiels : les montants et les pièces demandées peuvent changer, vérifiez-les sur le site de mutation ou en agence avant de vous déplacer.</p>""",
+ "Carte grise : changer de propriétaire", "Les étapes, le délai de 30 jours et le coût au Maroc.",
+ ["vendre-voiture-prouver-entretien.html", "papiers-voiture-maroc.html", "vignette-maroc-2027.html"], date="2026-12-23", publie="2026-12-23")
+
+article("permis-conduire-renouvellement-maroc.html",
+ "Permis de conduire au Maroc : le renouveler — Rodo",
+ "Le permis marocain se renouvelle tous les 10 ans. Délai après l'expiration, démarche en ligne, visite médicale, papiers et coût en dirhams.",
+ "Permis de conduire au Maroc : quand et comment le renouveler",
+ "Dix ans, c'est assez long pour oublier. La date est pourtant écrite sur la carte, et la démarche se fait maintenant en grande partie en ligne.",
+ """<div class="note"><strong>À retenir :</strong> la carte est valable 10 ans. Vous avez ensuite 3 mois au plus pour la renouveler. Une bonne partie de la démarche se fait en ligne.</div>
+<h2>Quand le renouveler ?</h2>
+<ul><li><strong>Tous les 10 ans :</strong> au plus tard dans les 3 mois qui suivent la date d'expiration.</li>
+<li><strong>Après un changement d'identité,</strong> un nom par exemple : dans les 2 mois.</li>
+<li><strong>Ancien permis rose en papier :</strong> remplacez-le sans attendre.</li></ul>
+<p>En cas de retard, une pénalité de 200 DH est citée, augmentée de 10 % par mois.</p>
+<h2>La démarche en ligne</h2>
+<p>La NARSA, l'agence de la sécurité routière, a présenté en novembre 2026 la plateforme <a href="https://e-rokhsati.narsa.gov.ma/">E-Rokhsati</a>. Elle sert au renouvellement et au duplicata en cas de perte ou de vol.</p>
+<ol class="reglages"><li><div class="boutons">""" + tuile("niveaux", "Médecin", cls="neutre") + """</div><p><strong>Passez la visite médicale</strong> chez un médecin agréé. Le certificat est valable 3 mois : ne la faites pas trop tôt.</p></li><li><div class="boutons">""" + tuile("permis", "Identité", cls="neutre") + """</div><p><strong>Connectez-vous</strong> avec l'identité numérique liée à votre carte nationale, puis saisissez les informations du permis.</p></li><li><div class="boutons">""" + tuile("papiers", "Dossier", cls="neutre") + """</div><p><strong>Envoyez le dossier :</strong> certificat médical, photo et signature. Choisissez l'agence où retirer la carte.</p></li><li><div class="boutons">""" + tuile("paiement", "Paiement", cls="neutre") + """</div><p><strong>Payez et gardez le récépissé.</strong> Il sert de justificatif provisoire jusqu'au retrait.</p></li></ol>
+<p>La plateforme est récente. Si elle ne répond pas, une agence Barid Cash ou Al Barid Bank peut vous dire si le dépôt sur place est encore possible près de chez vous.</p>
+<h2>Combien ça coûte ?</h2>
+<p>Les guides consultés donnent <strong>400 DH</strong> de droits, auxquels s'ajoute la visite médicale, autour de <strong>150 DH</strong>. Ces montants datent d'avant la nouvelle plateforme : c'est celui affiché au moment du paiement qui compte.</p>
+<h2>Vos points ne bougent pas</h2>
+<p>Changer la carte ne rend pas de points et n'en retire pas. Les guides signalent une exception pour les conducteurs encore en période probatoire (moins de 2 ans de permis) : renseignez-vous dans ce cas.</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Le permis a sa place dans Rodo, à côté des papiers de la voiture. Photographiez-le : Rodo lit la date d'expiration et vous la propose, puis vous la rappelle <strong>un mois et une semaine avant</strong>. Le scan est protégé par Face ID.</p>
+<p class="sources">Sources : Le Matin et maroc.ma (24 novembre 2026) pour E-Rokhsati ; wandaloo.com (30 mars 2026) et maroctl.com, qui cite la loi 52-05, pour les délais et les montants. Consultés le 23 décembre 2026. Vérifiez votre cas auprès de la NARSA.</p>""",
+ "Renouveler son permis", "Tous les 10 ans : le délai, la démarche en ligne et le coût.",
+ ["papiers-voiture-maroc.html", "assurance-auto-maroc.html", "carte-grise-mutation-maroc.html"], date="2026-12-23", publie="2026-12-23")
+
+PAPIERS = [("vignette-maroc-2027.html", "recu", "Vignette", "Chaque année, avant le 31 janvier", "De 350 à 20 000 DH selon la voiture"),
+           ("assurance-auto-maroc.html", "papiers", "Assurance", "À la date de fin écrite sur l'attestation", "De 1 200 à 6 000 DH d'amende, parfois plus, si l'on roule sciemment sans"),
+           ("visite-technique-maroc.html", "phare", "Visite technique", "En général chaque année, à partir de 5 ans environ", "De l'ordre de 200 à 320 DH"),
+           ("permis-conduire-renouvellement-maroc.html", "permis", "Permis de conduire", "Tous les 10 ans", "3 mois au plus après l'expiration"),
+           ("carte-grise-mutation-maroc.html", "carte_grise", "Carte grise", "À la date de fin écrite dessus, et 30 jours après un achat", "305 DH + 50 DH par CV pour changer de propriétaire")]
+lignes_papiers = "".join(f'<tr><td data-label="Papier"><span class="elt">{mini(i)}<a href="{f}">{n}</a></span></td><td data-label="Quand">{q}</td><td data-label="À savoir">{a}</td></tr>' for f, i, n, q, a in PAPIERS)
+article("papiers-voiture-maroc.html",
+ "Papiers de voiture au Maroc : dates et délais — Rodo",
+ "Vignette, assurance, visite technique, permis, carte grise : tous les papiers d'une voiture au Maroc, quand les renouveler et ce qu'il faut savoir.",
+ "Papiers de voiture au Maroc : tout ce qu'il faut renouveler, et quand",
+ "Cinq papiers, cinq rythmes différents. Voici la liste complète sur une seule page, pour vérifier les vôtres en deux minutes.",
+ f"""<div class="tbl"><table class="cartes"><thead><tr><th>Papier</th><th>Quand le renouveler</th><th>À savoir</th></tr></thead><tbody>{lignes_papiers}</tbody></table></div>
+<p>Touchez un papier pour lire les étapes, les montants et les sources.</p>
+<h2>Vérifiez les vôtres en deux minutes</h2>
+<ol class="reglages"><li><div class="boutons">{tuile("papiers", "Sortir", cls="neutre")}</div><p><strong>Sortez tout de la boîte à gants</strong> et posez les papiers côte à côte.</p></li><li><div class="boutons">{tuile("delai", "Dates", cls="neutre")}</div><p><strong>Lisez la date de fin</strong> de chacun. Pour la vignette, il n'y a pas de date sur la voiture : cherchez le reçu de l'année.</p></li><li><div class="boutons">{tuile("historique", "Noter", cls="neutre")}</div><p><strong>Notez les dates au même endroit,</strong> et gardez une photo de chaque papier. En cas de perte, vous aurez au moins les numéros.</p></li></ol>
+<h2>Dans la voiture, ou à la maison ?</h2>
+<p>En cas de contrôle, il faut pouvoir présenter le permis, la carte grise, l'attestation d'assurance et le procès-verbal de la visite technique. Ayez-les à chaque trajet. Quand la voiture reste garée longtemps, mieux vaut ne pas y laisser les originaux : en cas de vol, tout partirait en même temps.</p>
+<div class="note">Une photo aide à retrouver une date ou un numéro. Elle ne remplace pas l'original lors d'un contrôle.</div>
+<h2>Le mois à surveiller : janvier</h2>
+<p>La <a href="vignette-maroc-2027.html">vignette</a> se paie en janvier pour tout le monde. C'est le bon moment pour relire les quatre autres dates, et prendre rendez-vous pour ce qui expire dans l'année.</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Rodo garde ces papiers dans l'écran de chaque voiture, avec leur date et leur photo, protégés par Face ID. Il vous rappelle chaque échéance <strong>un mois puis une semaine avant</strong>. Pour la vignette, la date du 31 janvier est proposée d'office.</p>
+<p class="sources">Les sources et leurs dates de consultation sont indiquées au bas de chaque article. Page vérifiée le 23 décembre 2026.</p>""",
+ "Tous les papiers de la voiture", "Vignette, assurance, visite, permis, carte grise : quand les renouveler.",
+ ["vignette-maroc-2027.html", "permis-conduire-renouvellement-maroc.html", "carte-grise-mutation-maroc.html"], date="2026-12-23", publie="2026-12-23")
+
+article("visite-technique-maroc.html",
+ "Visite technique au Maroc : quand y aller, prix — Rodo",
+ "Visite technique au Maroc : à partir de quel âge, tous les combien, le prix en dirhams, les papiers à prendre et 10 minutes de vérifications la veille.",
+ "Visite technique au Maroc : quand la faire, et comment la réussir",
+ "Une ampoule grillée ou un pneu usé suffit à faire revenir. Dix minutes la veille évitent souvent un second passage.",
+ """<div class="note"><strong>À retenir :</strong> la visite se fait dans un centre agréé, en général chaque année une fois la voiture assez âgée. Le centre vous confirme la règle pour votre voiture.</div>
+<h2>Quand la faire ?</h2>
+<p>Les informations publiées ne concordent pas tout à fait : la plupart indiquent une première visite autour de <strong>5 ans</strong> après la première mise en circulation, puis une visite <strong>chaque année</strong>. La date de la prochaine figure sur le procès-verbal de la précédente : c'est elle qui compte.</p>
+<h2>Combien ça coûte ?</h2>
+<p>Comptez de l'ordre de <strong>200 à 320 DH</strong> selon le carburant. La visite de mutation, demandée quand on change de propriétaire, est une visite à part : voyez la page sur la <a href="carte-grise-mutation-maroc.html">carte grise</a>.</p>
+<h2>Dix minutes la veille</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("phare", "Feux", cls="neutre") + """</div><p><strong>Faites le tour des feux.</strong> Le soir, garé face à un mur, allumez chaque feu et regardez le reflet. Pour les stops, demandez à quelqu'un d'appuyer sur la pédale.</p></li><li><div class="boutons">""" + tuile("pneu", "Pneus", cls="neutre") + """</div><p><strong>Regardez les pneus.</strong> Si la bande de roulement arrive au niveau des petits témoins dans les rainures, ils sont à changer avant la visite, pas après.</p></li><li><div class="boutons">""" + tuile("niveaux", "Niveaux", cls="neutre") + """</div><p><strong>Remplissez le lave-glace</strong> et vérifiez que les balais essuient sans laisser de traces.</p></li><li><div class="boutons">""" + tuile("frein", "Freins", cls="neutre") + """</div><p><strong>Écoutez les freins.</strong> Un bruit à chaque freinage ou une voiture qui tire d'un côté doit passer au garage d'abord : voyez <a href="freins-plaquettes-usure.html">les signes d'usure</a>.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Papiers", cls="neutre") + """</div><p><strong>Prenez la carte grise</strong> et le procès-verbal de la visite précédente.</p></li></ol>
+<h2>Comment Rodo vous aide</h2>
+<p>Dans Rodo, notez la date de fin de validité et photographiez le procès-verbal : vous êtes prévenu <strong>un mois puis une semaine avant</strong>. Le Check Day, la petite liste de la semaine, passe par les feux, les pneus, les essuie-glaces et les niveaux.</p>
+<p class="sources">Sources : DEKRA Maroc, Salama et plusieurs guides marocains, consultés le 3 décembre 2026. Aucune page officielle marocaine n'a pu être lue directement : vérifiez auprès d'un centre agréé.</p>""",
+ "Visite technique", "Quand la faire, le prix, et les vérifications de la veille.",
+ ["papiers-voiture-maroc.html", "carte-grise-mutation-maroc.html", "freins-plaquettes-usure.html", "pneus-quand-changer.html"], date="2026-12-23", publie="2026-12-23")
+
+article("assurance-auto-france.html",
+ "Assurance auto en France : ce que dit la loi — Rodo",
+ "Assurance auto en France : obligatoire même pour une voiture qui ne roule pas, fin de la carte verte, et ce que l'on risque sans assurance.",
+ "Assurance auto en France : obligatoire, même au garage",
+ "Deux idées reçues coûtent cher : croire qu'une voiture à l'arrêt n'a pas besoin d'assurance, et chercher encore la vignette verte sur le pare-brise.",
+ """<div class="note"><strong>À retenir :</strong> toute voiture en état de rouler doit être assurée, même garée dans un garage privé. L'assurance se vérifie maintenant avec la plaque d'immatriculation.</div>
+<h2>Ce qui est obligatoire</h2>
+<p>Le minimum est la <strong>responsabilité civile</strong>, souvent appelée assurance « au tiers » : elle paie les dommages causés aux autres. Vol, incendie, bris de glace et tous risques restent au choix.</p>
+<p>L'obligation vaut <strong>même si la voiture ne roule pas</strong>. La seule exception est une voiture clairement hors d'état de circuler, et c'est au propriétaire de pouvoir le prouver.</p>
+<h2>La carte verte a disparu</h2>
+<p>Depuis le <strong>1er avril 2024</strong>, vous n'avez plus à présenter de papier d'assurance lors d'un contrôle routier. Les forces de l'ordre consultent le fichier des véhicules assurés à partir de votre plaque.</p>
+<p>Conséquence pratique : si vous changez de voiture ou d'assureur, vérifiez que la nouvelle immatriculation est bien enregistrée au contrat. Gardez aussi vos coordonnées d'assurance à portée de main pour remplir un constat.</p>
+<h2>Ce que l'on risque sans assurance</h2>
+<ul class="reglages"><li><div class="boutons">""" + tuile("recu", "Amende", cls="orange") + """</div><p><strong>Amende forfaitaire de 500 €</strong> dans certains cas, si l'infraction est relevée par procès-verbal électronique et que vous n'avez jamais été condamné pour ce motif.</p></li><li><div class="boutons">""" + tuile("danger", "Délit", cls="rouge") + """</div><p><strong>Sinon, jusqu'à 3 750 €.</strong> Rouler sans assurance est un délit. Le permis peut être suspendu et la voiture immobilisée ou confisquée.</p></li></ul>
+<h2>Comment Rodo vous aide</h2>
+<p>Notez la date d'échéance de votre contrat dans les papiers de la voiture : Rodo vous la rappelle <strong>un mois puis une semaine avant</strong>, le temps de comparer les offres. Vous pouvez y garder une photo du contrat, protégée par Face ID, pour avoir le numéro sous la main.</p>
+<p class="sources">Sources : service-public.gouv.fr, « Assurance auto obligatoire » (vérifiée le 10 avril 2026) et « Documents obligatoires lors d'un contrôle routier » (vérifiée le 2 février 2026), consultées le 23 décembre 2026.</p>""",
+ "Assurance auto", "Obligatoire même au garage, et la fin de la carte verte.",
+ ["papiers-voiture-france.html", "controle-technique.html", "carte-grise-france.html"], date="2026-12-23", publie="2026-12-23")
+
+article("carte-grise-france.html",
+ "Carte grise en France : acheter ou vendre — Rodo",
+ "Voiture d'occasion en France : la carte grise à demander sous 1 mois, le code de cession, le contrôle technique de moins de 6 mois et les papiers à réunir.",
+ "Carte grise en France : les démarches après une vente",
+ "Tout se fait en ligne, mais chacun a sa partie et son délai. Voici qui fait quoi, dans le bon ordre.",
+ """<div class="note"><strong>À retenir :</strong> le vendeur a 15 jours pour déclarer la vente. L'acheteur a 1 mois pour demander la carte grise à son nom.</div>
+<h2>Vous vendez</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("phare", "Contrôle", cls="neutre") + """</div><p><strong>Contrôle technique de moins de 6 mois</strong> si la voiture a plus de 4 ans.</p></li><li><div class="boutons">""" + tuile("historique", "Situation", cls="neutre") + """</div><p><strong>Certificat de situation administrative</strong> de moins de 15 jours, sur <a href="https://histovec.interieur.gouv.fr">HistoVec</a>. Il montre qu'aucune opposition ne bloque la vente.</p></li><li><div class="boutons">""" + tuile("carte_grise", "Carte barrée", cls="neutre") + """</div><p><strong>Barrez la carte grise,</strong> écrivez « Vendu le » avec la date, et signez. Remplissez avec l'acheteur le certificat de cession (cerfa 15776).</p></li><li><div class="boutons">""" + tuile("papiers", "En ligne", cls="neutre") + """</div><p><strong>Déclarez la vente sous 15 jours</strong> sur <a href="https://ants.gouv.fr">ants.gouv.fr</a>. Vous recevez un <strong>code de cession</strong> à donner à l'acheteur. Il est valable 15 jours.</p></li></ol>
+<h2>Vous achetez</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("papiers", "Dossier", cls="neutre") + """</div><p><strong>Réunissez les papiers :</strong> code de cession, carte grise barrée, certificat de cession, contrôle technique, justificatif de domicile de moins de 6 mois, permis et assurance.</p></li><li><div class="boutons">""" + tuile("delai", "1 mois", cls="neutre") + """</div><p><strong>Demandez la carte grise sous 1 mois,</strong> sur ants.gouv.fr ou chez un professionnel habilité.</p></li><li><div class="boutons">""" + tuile("recu", "Provisoire", cls="neutre") + """</div><p><strong>Imprimez le certificat provisoire.</strong> Il permet de rouler 1 mois, en France uniquement, en attendant la carte par courrier.</p></li></ol>
+<h2>Combien ça coûte ?</h2>
+<p>Le prix dépend de la région, de la puissance fiscale et de la voiture : deux personnes ne paient pas la même chose pour le même modèle. Utilisez le <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/R39696">simulateur officiel</a> avant d'acheter, et comptez-le dans votre budget.</p>
+<div class="note"><strong>Attention aux sites payants</strong> qui ressemblent au site officiel. L'adresse de l'État se termine par <strong>.gouv.fr</strong>.</div>
+<h2>Comment Rodo vous aide</h2>
+<p>Si vous vendez, Rodo réunit l'historique d'entretien, l'attestation de kilométrage et les scans des papiers dans un seul PDF. Si vous achetez, ajoutez la voiture dès le premier jour et photographiez la nouvelle carte grise : vous repartez sur une base claire.</p>
+<p class="sources">Sources : service-public.gouv.fr, « Carte grise d'un véhicule d'occasion » (vérifiée le 6 février 2026) et « Vendre ou donner son véhicule » (vérifiée le 13 octobre 2026), consultées le 23 décembre 2026. Ces étapes concernent une voiture déjà immatriculée en France.</p>""",
+ "Carte grise : acheter ou vendre", "Qui fait quoi, le code de cession et les délais.",
+ ["vendre-voiture-prouver-entretien.html", "papiers-voiture-france.html", "controle-technique.html"], date="2026-12-23", publie="2026-12-23")
+
+article("permis-conduire-france.html",
+ "Permis de conduire en France : le renouveler — Rodo",
+ "Permis de conduire en France : carte valable 15 ans, permis rose valable jusqu'au 19 janvier 2033, renouvellement gratuit en ligne, 25 € en cas de perte.",
+ "Permis de conduire en France : jusqu'à quand est-il valable ?",
+ "Le grand permis rose est encore valable, mais il a une date de fin. Et le format carte en a une aussi, que presque personne ne regarde.",
+ """<div class="note"><strong>À retenir :</strong> la carte est en général valable 15 ans. Le permis rose en trois volets reste valable jusqu'au 19 janvier 2033. Le remplacement est gratuit, hors photo.</div>
+<h2>Trouver la date de fin</h2>
+<ul><li><strong>Format carte :</strong> la date est écrite dessus, en général 15 ans après la délivrance.</li>
+<li><strong>Permis rose en trois volets :</strong> pas de date sur le papier, mais il s'arrête le <strong>19 janvier 2033</strong>. Vous pouvez le remplacer avant.</li></ul>
+<p>Pour certains conducteurs (poids lourds, raison médicale), la durée est plus courte.</p>
+<h2>Le renouveler</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("permis", "Photo", cls="neutre") + """</div><p><strong>Faites une photo d'identité numérique</strong> avec signature, dans une cabine ou chez un photographe agréé. C'est le seul coût.</p></li><li><div class="boutons">""" + tuile("papiers", "En ligne", cls="neutre") + """</div><p><strong>Faites la demande</strong> sur <a href="https://ants.gouv.fr">ants.gouv.fr</a>, avec une pièce d'identité et un justificatif de domicile.</p></li></ol>
+<p>Pour un permis voiture classique, il n'y a pas de visite médicale, sauf si votre permis est déjà soumis à un avis médical.</p>
+<h2>Perdu ou volé</h2>
+<p>La demande se fait aussi en ligne, mais elle coûte <strong>25 €</strong>. En cas de vol, passez d'abord au commissariat ou à la gendarmerie : le récépissé permet de conduire en France pendant <strong>2 mois</strong>.</p>
+<h2>Comment Rodo vous aide</h2>
+<p>Le permis a sa place dans Rodo, à côté des papiers de la voiture. Photographiez-le : Rodo lit la date d'expiration et vous la propose, puis vous la rappelle <strong>un mois et une semaine avant</strong>. Le scan est protégé par Face ID.</p>
+<p class="sources">Sources : service-public.gouv.fr, fiches sur la durée de validité du permis et le permis rose (vérifiées le 2 février 2026), la perte et le vol (9 juillet 2026) et le renouvellement (13 février 2024), consultées le 23 décembre 2026.</p>""",
+ "Renouveler son permis", "15 ans pour la carte, 2033 pour le permis rose, et c'est gratuit.",
+ ["papiers-voiture-france.html", "assurance-auto-france.html", "carte-grise-france.html"], date="2026-12-23", publie="2026-12-23")
+
+article("crit-air-zfe-france.html",
+ "Crit'Air et ZFE en France : la vignette à 3,85 € — Rodo",
+ "Vignette Crit'Air : à quoi elle sert, son prix officiel de 3,85 €, l'amende sans elle, et pourquoi les ZFE existent toujours fin 2026.",
+ "Vignette Crit'Air et ZFE : ce qui s'applique encore",
+ "On a beaucoup lu que les zones à faibles émissions étaient supprimées. Le Parlement l'a voté, mais le Conseil constitutionnel a annulé cette suppression.",
+ """<div class="note"><strong>À retenir :</strong> la vignette coûte 3,85 €, envoi compris, et ne se renouvelle pas. Elle reste obligatoire pour entrer dans une zone à faibles émissions (ZFE).</div>
+<h2>Les ZFE ne sont pas supprimées</h2>
+<p>Le <strong>21 mai 2026</strong>, le Conseil constitutionnel a annulé l'article de loi qui les supprimait, pour une raison de procédure. Les zones et les règles locales sont donc restées en place. Chaque ville fixe les siennes : à Paris et à Lyon, par exemple, les voitures classées Crit'Air 3 sont concernées depuis janvier 2025. Vérifiez le site de la ville avant de partir, car ces règles peuvent changer.</p>
+<h2>À quoi sert la vignette</h2>
+<p>Elle classe la voiture selon ses émissions, d'après son carburant et son âge. Elle est demandée dans deux cas : pour circuler dans une <strong>ZFE</strong>, et quand le préfet met en place la <strong>circulation différenciée</strong> lors d'un pic de pollution.</p>
+<h2>La demander sans se faire avoir</h2>
+<ol class="reglages"><li><div class="boutons">""" + tuile("carte_grise", "Carte grise", cls="neutre") + """</div><p><strong>Prenez la carte grise.</strong> Les informations demandées y figurent.</p></li><li><div class="boutons">""" + tuile("paiement", "3,85 €", cls="neutre") + """</div><p><strong>Commandez sur <a href="https://www.certificat-air.gouv.fr">certificat-air.gouv.fr</a>,</strong> le seul site officiel. Un site qui demande beaucoup plus de 3,85 € n'est pas le bon.</p></li><li><div class="boutons">""" + tuile("PICTO_PAREBRISE", "Pare-brise", cls="neutre") + """</div><p><strong>Collez-la sur le pare-brise.</strong> Elle est valable aussi longtemps que la voiture.</p></li></ol>
+<h2>Ce que l'on risque</h2>
+<p>Entrer dans une ZFE avec une voiture non autorisée, ou sans vignette, expose en général à une amende forfaitaire de <strong>68 €</strong>.</p>
+<h2>Rien à voir avec l'ancienne vignette auto</h2>
+<p>Crit'Air n'est pas une taxe annuelle : on la paie une seule fois. Au Maroc, en revanche, une <a href="vignette-maroc-2027.html">vignette se paie chaque année en janvier</a>.</p>
+<p class="sources">Sources : service-public.gouv.fr, « Vignette Crit'Air » (vérifiée le 4 décembre 2026) ; L'argus et L'Officiel des transporteurs pour la décision du Conseil constitutionnel ; portail-habitat.fr pour Paris et Lyon. Consultés le 23 décembre 2026.</p>""",
+ "Crit'Air et ZFE", "La vignette à 3,85 €, et pourquoi les ZFE existent toujours.",
+ ["papiers-voiture-france.html", "controle-technique.html", "carte-grise-france.html"], date="2026-12-23", publie="2026-12-23")
+
+PAPIERS_FR = [("controle-technique.html", "phare", "Contrôle technique", "Avant les 4 ans de la voiture, puis tous les 2 ans", "En général 135 € d'amende s'il est dépassé"),
+              ("assurance-auto-france.html", "papiers", "Assurance", "À l'échéance de votre contrat", "Obligatoire même si la voiture ne roule pas"),
+              ("carte-grise-france.html", "carte_grise", "Carte grise", "Sous 1 mois après un achat d'occasion", "En ligne sur ants.gouv.fr"),
+              ("permis-conduire-france.html", "permis", "Permis de conduire", "Tous les 15 ans pour le format carte", "Permis rose valable jusqu'au 19 janvier 2033"),
+              ("crit-air-zfe-france.html", "PICTO_AIR", "Vignette Crit'Air", "Une seule fois par voiture", "3,85 €, obligatoire dans les ZFE")]
+lignes_papiers_fr = "".join(f'<tr><td data-label="Papier"><span class="elt">{mini(i)}<a href="{f}">{n}</a></span></td><td data-label="Quand">{q}</td><td data-label="À savoir">{a}</td></tr>' for f, i, n, q, a in PAPIERS_FR)
+article("papiers-voiture-france.html",
+ "Papiers de voiture en France : dates et délais — Rodo",
+ "Contrôle technique, assurance, carte grise, permis, Crit'Air : tous les papiers d'une voiture en France, quand s'en occuper et lesquels présenter.",
+ "Papiers de voiture en France : lesquels, et quand s'en occuper",
+ "Cinq papiers, cinq rythmes différents. Voici la liste complète sur une seule page, pour vérifier les vôtres en deux minutes.",
+ f"""<div class="tbl"><table class="cartes"><thead><tr><th>Papier</th><th>Quand s'en occuper</th><th>À savoir</th></tr></thead><tbody>{lignes_papiers_fr}</tbody></table></div>
+<p>Touchez un papier pour lire les étapes, les montants et les sources.</p>
+<h2>Que présenter lors d'un contrôle routier ?</h2>
+<ul class="reglages"><li><div class="boutons">{tuile("permis", "Permis", cls="neutre")}</div><p><strong>Le permis de conduire,</strong> sur papier ou en version numérique avec France Identité.</p></li><li><div class="boutons">{tuile("carte_grise", "Carte grise", cls="neutre")}</div><p><strong>La carte grise,</strong> ou le certificat provisoire si elle est en cours.</p></li></ul>
+<p>Le papier d'assurance n'est <strong>plus demandé</strong> depuis le 1er avril 2024 : tout se vérifie avec la plaque.</p>
+<p>Un document oublié expose à une amende pouvant aller jusqu'à 38 €. Vous avez ensuite 5 jours pour le présenter : passé ce délai, elle peut atteindre 750 €.</p>
+<h2>Vérifiez les vôtres en deux minutes</h2>
+<ol class="reglages"><li><div class="boutons">{tuile("delai", "Dates", cls="neutre")}</div><p><strong>Lisez trois dates :</strong> la prochaine visite sur le procès-verbal du contrôle technique, l'échéance de l'assurance, et la fin du permis.</p></li><li><div class="boutons">{tuile("historique", "Noter", cls="neutre")}</div><p><strong>Notez-les au même endroit,</strong> et gardez une photo de chaque papier.</p></li></ol>
+<div class="note">Une photo aide à retrouver une date ou un numéro. Elle ne remplace pas l'original lors d'un contrôle.</div>
+<h2>Comment Rodo vous aide</h2>
+<p>Rodo garde ces papiers dans l'écran de chaque voiture, avec leur date et leur photo, protégés par Face ID. Il vous rappelle le contrôle technique, l'assurance et le permis <strong>un mois puis une semaine avant</strong> leur échéance.</p>
+<p class="sources">Sources : service-public.gouv.fr, « Documents obligatoires lors d'un contrôle routier » (vérifiée le 2 février 2026), consultée le 23 décembre 2026, et les fiches citées au bas de chaque article.</p>""",
+ "Tous les papiers de la voiture", "Contrôle technique, assurance, carte grise, permis, Crit'Air.",
+ ["controle-technique.html", "assurance-auto-france.html", "carte-grise-france.html"], date="2026-12-23", publie="2026-12-23")
 
 write_articles()
 
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-ordre = ["assurance-auto-maroc.html", "pneus-quand-changer.html", "freins-plaquettes-usure.html", "courroie-de-distribution.html", "controle-technique.html", "vignette-maroc-2027.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html",
-         "vidange-quand-la-faire.html", "calendrier-entretien-voiture.html", "vendre-voiture-prouver-entretien.html"]
-cartes = "".join(f'<a class="card" href="{f}"><strong>{ARTICLES[f][0]}</strong><span>{ARTICLES[f][1]}</span></a>' for f in ordre)
+THEMES = [("fr", "En France", "Les papiers et les règles, selon la loi française.", "", ["papiers-voiture-france.html", "controle-technique.html", "assurance-auto-france.html", "carte-grise-france.html", "permis-conduire-france.html", "crit-air-zfe-france.html"]),
+          ("ma", "Au Maroc", "Les papiers et les règles, selon la loi marocaine.", "", ["papiers-voiture-maroc.html", "vignette-maroc-2027.html", "assurance-auto-maroc.html", "visite-technique-maroc.html", "carte-grise-mutation-maroc.html", "permis-conduire-renouvellement-maroc.html"]),
+          ("deux", "Dans les deux pays", "L'entretien de la voiture est le même partout. Quand un détail change selon le pays, l'article l'indique.", " huit", ["calendrier-entretien-voiture.html", "vidange-quand-la-faire.html", "courroie-de-distribution.html", "freins-plaquettes-usure.html", "pneus-quand-changer.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html", "vendre-voiture-prouver-entretien.html"])]
+# Un article oublié ici n'aurait aucun lien depuis l'accueil, ou serait rangé dans le mauvais pays : la génération s'arrête.
+assert sorted(f for *_, l in THEMES for f in l) == sorted(ARTICLES), "THEMES et ARTICLES ne correspondent pas"
+assert all(pays_de(f) == p for p, *_, l in THEMES for f in l), "article rangé dans le mauvais pays"
+cartes = ('<nav class="choix-pays" aria-label="Choisir un pays">' + "".join(f'<a href="#conseils-{p}">{DRAPEAUX[p]}{t}</a>' for p, t, *_ in THEMES) + "</nav>"
+          + "".join(f'<h3 class="theme" id="conseils-{p}">{DRAPEAUX[p]}{t}</h3><p class="theme-note">{d}</p><div class="cards grid3{c}">' + "".join(carte(f) for f in l) + "</div>"
+                    for p, t, d, c, l in THEMES))
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
           "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
@@ -625,11 +900,19 @@ ACCUEIL = {
   "cal": ("Janv.", "Vignette", "Au Maroc, la date limite est proposée d'office."),
   "siri": "« Quel est le prochain entretien dans Rodo ? »",
   "money": ("5 929", "1 890", "Dirham ou euro", "Vos dépenses dans votre devise."),
-  "widget": ("BMW Série 3 · 38 400 km", "Plaquettes de frein avant", "Dans environ 7 semaines", "Widget et Apple Watch", "Le prochain entretien, d'un coup d'œil, sans ouvrir l'app."),
+  "widget": ("BMW Série 3 · 38 400 km", "Plaquettes de frein avant", "Dans environ 7 semaines", "Widget", "Le prochain entretien, d'un coup d'œil, sans ouvrir l'app."),
   "invoice": ("1 922 MAD", "05/04/2026", "Factures lues", "Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre."),
   "cloud": ("iCloud, si vous le voulez", "Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple."),
   "phrase": "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone.",
   "conseils": ("Conseils", "Des repères clairs,", "sans jargon."),
+  "faq": ("Questions", "Avant de", "télécharger.", [
+    ("Rodo est-il vraiment gratuit ?", "Oui. Il n'y a ni abonnement, ni publicité, ni achat dans l'app."),
+    ("Sur quels appareils fonctionne-t-il ?", "Sur iPhone et iPad, à partir d'iOS 18. Il n'existe pas de version Android pour le moment."),
+    ("Faut-il créer un compte ?", "Non. Se connecter avec Apple est facultatif, et ne sert qu'à retrouver le même garage sur vos autres appareils."),
+    ("Où sont mes données ?", "Sur votre téléphone. Si vous activez la synchronisation, elles passent par votre propre espace iCloud. Les scans de documents sont protégés par Face ID."),
+    ("Peut-on suivre plusieurs voitures ?", "Oui. Chaque voiture a son kilométrage, son historique et ses papiers."),
+    ("D'où viennent les intervalles d'entretien ?", "Ce sont des repères par type d'entretien, que vous pouvez régler. Le carnet du constructeur reste la référence pour votre modèle."),
+    ("Et si je change de téléphone ?", "Exportez une sauvegarde depuis les Réglages, ou activez la synchronisation iCloud avant de changer.")]),
   "final": ("Votre voiture vous dira merci.", "Rodo est gratuit, sur iPhone et iPad.", "Télécharger sur l'App Store"),
  },
  "en": {
@@ -670,11 +953,19 @@ ACCUEIL = {
   "cal": ("Jan", "Road tax", "In Morocco, the 31 January deadline is filled in for you."),
   "siri": "“What's the next service in Rodo?”",
   "money": ("5,929", "1,890", "Dirham or euro", "Your spending in your own currency."),
-  "widget": ("BMW 3 Series · 38,400 km", "Front brake pads", "In about 7 weeks", "Widget and Apple Watch", "Your next service at a glance, without opening the app."),
+  "widget": ("BMW 3 Series · 38,400 km", "Front brake pads", "In about 7 weeks", "Widget", "Your next service at a glance, without opening the app."),
   "invoice": ("1,922 MAD", "05/04/2026", "Invoices read for you", "Amount and date picked up from the photo. You confirm, Rodo saves."),
   "cloud": ("iCloud, if you want it", "The same garage on your iPhone and iPad, with Sign in with Apple."),
   "phrase": "Free. No ads. No sign-up. By default, your data stays on your phone.",
   "conseils": None,
+  "faq": ("Questions", "Before you", "download.", [
+    ("Is Rodo really free?", "Yes. There is no subscription, no advertising and no in-app purchase."),
+    ("Which devices does it run on?", "iPhone and iPad, with iOS 18 or later. There is no Android version for now."),
+    ("Do I need an account?", "No. Sign in with Apple is optional, and only serves to find the same garage on your other devices."),
+    ("Where is my data?", "On your phone. If you turn on sync, it goes through your own iCloud space. Document scans are protected by Face ID."),
+    ("Can I track several cars?", "Yes. Each car has its own mileage, history and documents."),
+    ("Where do the service intervals come from?", "They are guidelines for each type of service, and you can adjust them. The manufacturer's service book remains the reference for your model."),
+    ("What if I change phones?", "Export a backup from Settings, or turn on iCloud sync before you switch.")]),
   "final": ("Your car will thank you.", "Rodo is free on iPhone and iPad.", "Download on the App Store"),
  },
 }
@@ -698,7 +989,10 @@ def accueil(lang):
     if T["conseils"]:
         c = T["conseils"]
         conseils = (f'<section class="band band-alt" id="conseils"><div class="wrap"><p class="eyebrow">{c[0]}</p>'
-                    f'<h2 class="big">{c[1]}<br><span class="dim">{c[2]}</span></h2><div class="cards grid3">{cartes}</div></div></section>')
+                    f'<h2 class="big">{c[1]}<br><span class="dim">{c[2]}</span></h2>{cartes}</div></section>')
+    q = T["faq"]
+    faq = (f'<section class="band faq" id="questions"><div class="wrap"><p class="eyebrow">{q[0]}</p><h2 class="big">{q[1]}<br><span class="dim">{q[2]}</span></h2><div class="questions">'
+           + "".join(f"<details><summary>{a}</summary><p>{b}</p></details>" for a, b in q[3]) + "</div></div></section>")
     ld = dict(app_ld, description=T["ld"], url=BASE + ("" if lang == "fr" else T["fichier"]))
     alt = {"fr": "index.html", "en": "index-en.html"}
     switch = ("en", "index-en.html") if lang == "fr" else ("fr", "index.html")
@@ -744,6 +1038,7 @@ def accueil(lang):
 
 <section class="statement"><div class="wrap"><p class="words">{phrase}</p></div></section>
 {conseils}
+{faq}
 <section class="final"><div class="aura small" aria-hidden="true"><i></i><i></i></div><div class="wrap">
 <img class="app-icon" src="apple-touch-icon.png" alt="" width="120" height="120">
 <h2 class="big center">{T["final"][0]}</h2>

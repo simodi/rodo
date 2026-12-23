@@ -1,51 +1,83 @@
 {
+ "assurance-auto-france.html": {
+  "date": "2026-12-23",
+  "empreinte": "f619ee961d205f4f20f80722716310b4"
+ },
  "assurance-auto-maroc.html": {
-  "date": "2026-12-10",
-  "empreinte": "3edbe7790eb5bf2cbf4ad53d9620ace6"
+  "date": "2026-12-23",
+  "empreinte": "94b8af6151621068bc646859fba436ba"
  },
  "buee-pare-brise.html": {
   "date": "2026-12-03",
   "empreinte": "1cc73b8816218f5bb105067de81f88e8"
  },
  "calendrier-entretien-voiture.html": {
-  "date": "2026-12-04",
-  "empreinte": "7f401027e84b1c0c8a58f22f43421a0c"
+  "date": "2026-12-23",
+  "empreinte": "640ff88cb93fbcac932e242668f22659"
+ },
+ "carte-grise-france.html": {
+  "date": "2026-12-23",
+  "empreinte": "f7e26938e675ec0b2cad1318efbce7f2"
+ },
+ "carte-grise-mutation-maroc.html": {
+  "date": "2026-12-23",
+  "empreinte": "b172bb485b181b0179be94d04c8d7eb6"
  },
  "confidentialite.html": {
   "date": "2026-12-03",
   "empreinte": "fb8b74a80e2109a9cc9582cbeffef383"
  },
  "controle-technique.html": {
-  "date": "2026-12-04",
-  "empreinte": "c8cb750dee4bcab4ff05e3e6fdf88d69"
+  "date": "2026-12-23",
+  "empreinte": "24c101a197cb95ad48e2b831409bb7b5"
  },
  "courroie-de-distribution.html": {
-  "date": "2026-12-03",
-  "empreinte": "39be9d4a159938c8cbec94247d40bd85"
+  "date": "2026-12-23",
+  "empreinte": "52ea801006858a875e66a164db92406b"
+ },
+ "crit-air-zfe-france.html": {
+  "date": "2026-12-23",
+  "empreinte": "2ed2dc7bcbf6bc6378a65ad8cc5fac1e"
  },
  "essuie-glaces-quand-changer.html": {
   "date": "2026-12-03",
   "empreinte": "f259244988cd385cc3a906d07f3570e4"
  },
  "freins-plaquettes-usure.html": {
-  "date": "2026-12-04",
-  "empreinte": "9b04fb1287c12518ca10a78235d372a5"
+  "date": "2026-12-23",
+  "empreinte": "ccc42a80938f5a6d4d67455bdfa1f44f"
  },
  "index-en.html": {
   "date": "2026-12-23",
-  "empreinte": "7631749bc0dff6ac37888741854d84cc"
+  "empreinte": "565bbcfd0e76db15e82cef1d1e4124f1"
  },
  "index.html": {
   "date": "2026-12-23",
-  "empreinte": "116a68337d3bfd8a1ec362d6cef125ec"
+  "empreinte": "d9a130f16717f00363a0c1b0e4958216"
  },
  "mentions-legales.html": {
   "date": "2026-12-03",
   "empreinte": "2ef573cd84a476e950369e471c5680ff"
  },
+ "papiers-voiture-france.html": {
+  "date": "2026-12-23",
+  "empreinte": "0396444d348167d2909796d638380b8d"
+ },
+ "papiers-voiture-maroc.html": {
+  "date": "2026-12-23",
+  "empreinte": "1266986937b4c128aa735d1bab868cbb"
+ },
+ "permis-conduire-france.html": {
+  "date": "2026-12-23",
+  "empreinte": "b415b9f8152c2e7707d17b287f2ba951"
+ },
+ "permis-conduire-renouvellement-maroc.html": {
+  "date": "2026-12-23",
+  "empreinte": "d879961437a9d3a2c07df438d4b795a9"
+ },
  "pneus-quand-changer.html": {
-  "date": "2026-12-04",
-  "empreinte": "a69d637b535c7b06172673dc3eba4d33"
+  "date": "2026-12-23",
+  "empreinte": "d23a2c42c2cc26923665dddc9c000b35"
  },
  "privacy.html": {
   "date": "2026-12-03",
@@ -60,15 +92,19 @@
   "empreinte": "afb344c483dc8a8f5db1db1fee16be80"
  },
  "vendre-voiture-prouver-entretien.html": {
-  "date": "2026-12-03",
-  "empreinte": "6f3933d631c4a1ae2f86a7f2e77af5a7"
+  "date": "2026-12-23",
+  "empreinte": "1fecc4f6f366892960cf22a7639d7398"
  },
  "vidange-quand-la-faire.html": {
-  "date": "2026-12-04",
-  "empreinte": "a2b22d51044802ccea6d6adb043ad021"
+  "date": "2026-12-23",
+  "empreinte": "8e4eaf22bf7eb47092fcc6cbe4cf2ac1"
  },
  "vignette-maroc-2027.html": {
-  "date": "2026-12-04",
-  "empreinte": "20108d378e162181d05ebab0a62cf5b9"
+  "date": "2026-12-23",
+  "empreinte": "3e2cdaf0dcec09f2fb50f243fd16294b"
+ },
+ "visite-technique-maroc.html": {
+  "date": "2026-12-23",
+  "empreinte": "4c82204e5c0f822ea3a352954dd13f27"
  }
 }

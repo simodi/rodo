@@ -46,6 +46,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Vignette : montant selon la puissance et le carburant (même barème que le tableau de l'article).
+  const calcul = document.getElementById("calcul-vignette");
+  if (calcul) {
+    const bareme = [["350", "700"], ["650", "1\u202f500"], ["3\u202f000", "6\u202f000"], ["8\u202f000", "20\u202f000"]];
+    const cv = document.getElementById("v-cv"), carb = document.getElementById("v-carb");
+    const note = calcul.querySelector(".resultat span"), delai = note.textContent;
+    const maj = () => {
+      const electrique = carb.value === "2";
+      document.getElementById("v-montant").textContent = electrique ? "Exonérée" : `${bareme[cv.value][carb.value]}\u00a0DH`;
+      note.textContent = electrique ? "pas de vignette à payer" : delai;
+    };
+    cv.addEventListener("change", maj); carb.addEventListener("change", maj);
+    maj(); calcul.hidden = false;
+  }
+
   // Articles : le sommaire suit la lecture.
   const liens = [...document.querySelectorAll(".toc a")];
   if (liens.length) {
