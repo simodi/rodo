@@ -3,11 +3,11 @@
 @font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fraunces-600.woff2) format("woff2")}
 
 /* Palette de l'app (Theme.swift) : noir, surfaces graphite, doré champagne. */
-:root{--bg:#000;--band:#0a0a0b;--surface:#121214;--raised:#1c1c1f;--hair:#26262b;--text:#f5f5f7;--muted:#a1a1a6;--dim:#6e6e73;--accent:#c6a664;--accent-2:#e9d3a0;--on-accent:#16130a;--glow:rgba(198,166,100,.22);
+:root{--bg:#000;--band:#0a0a0b;--surface:#121214;--raised:#1c1c1f;--hair:#26262b;--text:#f5f5f7;--muted:#a1a1a6;--dim:#6e6e73;--accent:#c6a664;--accent-2:#e9d3a0;--on-accent:#16130a;--tuile:#161617;--tuile-alt:#1a1a1c;--segment:#3a3a3e;--glow:rgba(198,166,100,.22);
  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --ease:cubic-bezier(.2,.7,.1,1)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#fbfbfd;--band:#f5f5f7;--surface:#fff;--raised:#f2efe8;--hair:#e2ded4;--text:#1d1d1f;--muted:#6e6e73;--dim:#a1a1a6;--accent:#8f6d2a;--accent-2:#b48a3c;--on-accent:#fffaf0;--glow:rgba(180,138,60,.18)}}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#fbfbfd;--band:#f5f5f7;--surface:#fff;--raised:#ececef;--hair:#e2ded4;--text:#1d1d1f;--muted:#6e6e73;--dim:#a1a1a6;--accent:#8f6d2a;--accent-2:#b48a3c;--on-accent:#fffaf0;--tuile:#f5f5f7;--tuile-alt:#fff;--segment:#fff;--glow:rgba(180,138,60,.18)}}
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -144,19 +144,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .words{font:700 clamp(32px,5vw,64px)/1.12 var(--display);letter-spacing:-.035em;margin:0;max-width:22ch}
 .words .w{color:var(--text)}
 
-/* Cartes d'articles */
-.band{padding:clamp(70px,9vw,130px) 0}
-.band-alt{background:var(--band);border-block:1px solid var(--hair)}
 .section-title{margin:0 0 12px;font-size:clamp(28px,3vw,40px)}
-.cards{display:grid;gap:16px;margin-top:24px}
-.card{position:relative;display:block;background:var(--surface);border:1px solid var(--hair);border-radius:22px;padding:24px 26px 26px;text-decoration:none;color:var(--text);overflow:hidden;transition:transform .35s var(--ease),border-color .3s}
-.card::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--x,50%) var(--y,0%),var(--glow),transparent 45%);opacity:0;transition:opacity .3s;pointer-events:none}
-.card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 50%,var(--hair))}
-.card:hover::before{opacity:1}
-.card strong{position:relative;display:block;font:600 19px/1.3 var(--display);letter-spacing:-.015em;margin-bottom:6px}
-.card span{position:relative;color:var(--muted);font-size:15.5px}
-.card strong::after{content:" →";color:var(--accent);opacity:0;transition:opacity .3s,margin .3s}
-.card:hover strong::after{opacity:1}
 
 /* Dernier appel */
 .final{position:relative;overflow:hidden;text-align:center;padding:clamp(100px,13vw,180px) 0}
@@ -212,7 +200,7 @@ footer.site{border-top:1px solid var(--hair);padding:44px 0;color:var(--muted);f
 
 /* ---------- Animations liées au défilement (Chrome, Safari récents) ---------- */
 @supports (animation-timeline:view()){
- .reveal,.tile,.card,.story h2.big,.details h2.big,.band h2.big,.final .app-icon,.step h3,.step p{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+ .reveal,.tile,.story h2.big,.details h2.big,.rubrique h2.big,.final .app-icon,.step h3,.step p{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
  @keyframes reveal{from{opacity:0;transform:translateY(48px) scale(.98)}to{opacity:1;transform:none}}
  .words .w{animation:allume linear both;animation-timeline:view();animation-range:cover 18% cover 38%}
  @keyframes allume{from{color:var(--hair)}to{color:var(--text)}}
@@ -241,14 +229,11 @@ footer.site{border-top:1px solid var(--hair);padding:44px 0;color:var(--muted);f
  .t-km{grid-column:span 2;grid-row:span 2;justify-content:space-between}
  .t-widget,.t-invoice{grid-column:span 2}
  .t-cloud{grid-column:1/-1;justify-content:flex-start}
- .cards.grid3{grid-template-columns:repeat(3,1fr)}
  .article-layout{grid-template-columns:minmax(0,1fr) 300px;gap:80px}
- .prose .cards{grid-template-columns:repeat(2,1fr)}
 }
 @media (min-width:600px) and (max-width:899px){
  .bento{grid-template-columns:repeat(2,1fr)}
  .t-km,.t-widget,.t-invoice,.t-cloud{grid-column:span 2}
- .cards.grid3{grid-template-columns:repeat(2,1fr)}
 }
 /* Sans JavaScript, toutes les étapes restent lisibles */
 @media (min-width:900px){html:not(.js) .step{opacity:1}}
@@ -340,25 +325,73 @@ ol.reglages li p>strong:first-child::before{content:counter(r) ". ";color:var(--
 /* Calendrier d'entretien : pictogramme devant chaque élément */
 .elt{display:inline-flex;align-items:center;gap:12px}
 svg.mini{flex:0 0 auto;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--raised);border:1px solid var(--hair);fill:none;stroke:var(--accent);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-/* Conseils par pays. Huit cartes communes : sur 3 colonnes, la première en prend deux pour finir la rangée. */
-.theme{display:flex;align-items:center;gap:12px;margin:60px 0 0;font:600 clamp(22px,2.2vw,28px)/1.3 var(--display);letter-spacing:-.015em;scroll-margin-top:84px}
-.theme-note{margin:6px 0 0;color:var(--muted);max-width:60ch}
-.theme-note+.cards{margin-top:20px}
-@media (min-width:900px){.cards.huit .card:first-child{grid-column:span 2}}
-.drapeau{flex:0 0 auto;width:21px;height:14px;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 18%,transparent)}
-.theme .drapeau{width:33px;height:22px;border-radius:4px}
-.choix-pays{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
-.choix-pays a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--hair);border-radius:999px;background:var(--surface);color:var(--text);text-decoration:none;font-size:16px;font-weight:500}
-.choix-pays a:hover{border-color:var(--accent)}
-.pays{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:14px;font-weight:500;color:var(--muted)}
-.card em.pays{position:relative;margin-bottom:12px;font-size:13px}
-.pays-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 18px}
-.pays-ligne .pays{color:var(--text);background:var(--raised);border:1px solid var(--hair);border-radius:999px;padding:6px 14px 6px 10px}
-.prose .pays-ligne{margin:0 0 14px}
-.autre-pays{font-size:15px;padding:8px 0}
+/* ---------- Conseils : grands titres centrés, tuiles sans contour, un seul sélecteur de pays ---------- */
+.rubrique{padding:clamp(80px,10vw,150px) 0;background:var(--bg)}
+.rubrique-alt{background:var(--band)}
+.rubrique h2.big{margin-bottom:clamp(28px,3.4vw,44px)}
+.drapeau{flex:0 0 auto;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 16%,transparent)}
+.duo{display:inline-flex;gap:5px}
+.portee{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:15px;font-weight:500;color:var(--muted)}
+.portee.center{justify-content:center;font-size:17px;margin:0 0 clamp(36px,4vw,56px)}
+.prose .portee{margin:56px 0 0}
+.prose .portee+h2{margin-top:8px}
+
+/* Sélecteur à segments, comme dans iOS */
+.segments{display:flex;width:max-content;max-width:100%;padding:4px;border-radius:980px;background:var(--raised)}
+.segments[hidden]{display:none}
+#choix-pays{margin:0 auto clamp(36px,4vw,56px)}
+.segments a,.segments button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:124px;min-height:44px;padding:0 20px;border:0;border-radius:980px;background:none;color:var(--muted);font:500 16px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .3s var(--ease),color .2s}
+.segments a:hover,.segments button:hover{color:var(--text)}
+.segments [aria-current],.segments [aria-pressed="true"]{background:var(--segment);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.segments :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:980px}
+.band-head .segments{margin:0 0 28px}
+
+/* Tuiles */
+.sujets{display:grid;gap:20px;grid-template-columns:repeat(3,1fr)}
+.sujets.quatre{grid-template-columns:repeat(4,1fr)}
+.sujet{display:flex;flex-direction:column;justify-content:space-between;gap:44px;min-height:236px;padding:30px;border-radius:28px;background:var(--tuile);color:var(--text);text-decoration:none;transition:transform .5s var(--ease)}
+.sujet:hover{transform:scale(1.015)}
+.sujet:focus-visible,.lien:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.rubrique-alt .sujet{background:var(--tuile-alt)}
+.glyphe{width:46px;height:46px;margin-left:-3px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sujet h3,.sujet h4{margin:0 0 6px;font:600 21px/1.2 var(--display);letter-spacing:-.018em}
+.sujet-texte>span{display:block;color:var(--muted);font-size:16px;line-height:1.42;letter-spacing:-.005em}
+.quatre .sujet{padding:26px;min-height:220px}
+.quatre .sujet h3{font-size:19px}
+.quatre .sujet-texte>span{font-size:15px}
+.panneau-titre{display:flex;align-items:center;justify-content:center;gap:10px;margin:48px 0 24px;font-size:24px}
+.panneau-titre .drapeau{width:26px;height:26px}
+.panneau-note{margin:28px 0 0;text-align:center;color:var(--muted);font-size:14px}
+.choisi .panneau-titre{display:none}
+.panneau[hidden]{display:none}
+.choisi .panneau:not([hidden]){animation:panneau .5s var(--ease)}
+@keyframes panneau{from{opacity:0;transform:translateY(8px)}}
+@media (max-width:899px){.sujets,.sujets.quatre{grid-template-columns:repeat(2,1fr)}}
+/* Téléphone : une liste groupée, comme les Réglages, au lieu de vingt cartes empilées */
+@media (max-width:599px){
+ .sujets,.sujets.quatre{display:block;border-radius:24px;overflow:hidden;background:var(--tuile)}
+ .rubrique-alt .sujets{background:var(--tuile-alt)}
+ .sujet,.quatre .sujet{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:0;padding:16px 38px 16px 18px;border-radius:0;background:none!important}
+ .sujet:hover{transform:none}
+ .sujet:active{background:var(--raised)!important}
+ .sujet+.sujet::before{content:"";position:absolute;top:0;right:0;left:66px;height:1px;background:var(--hair)}
+ .sujet::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--dim);border-width:2px 2px 0 0;rotate:45deg}
+ .glyphe{flex:0 0 auto;width:32px;height:32px;margin:0;stroke-width:3.2}
+ .sujet h3,.sujet h4,.quatre .sujet h3{font-size:17px;margin:0 0 2px}
+ .sujet-texte>span,.quatre .sujet-texte>span{font-size:14.5px;line-height:1.35}
+}
+
+/* « À lire aussi » : une liste, pas des cartes */
+.liens{margin-top:8px;border-top:1px solid var(--hair)}
+.lien{position:relative;display:block;padding:18px 32px 18px 0;border-bottom:1px solid var(--hair);color:var(--text);text-decoration:none}
+.lien strong{font:600 18px/1.3 var(--display);letter-spacing:-.012em}
+.lien small{margin-left:8px;color:var(--muted);font-size:14px}
+.lien span>span{display:block;color:var(--muted);font-size:15.5px;line-height:1.45}
+.lien::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-5px;border:solid var(--accent);border-width:2px 2px 0 0;rotate:45deg;transition:translate .25s var(--ease)}
+.lien:hover::after{translate:4px 0}
 
 /* Questions fréquentes */
-.questions{margin-top:36px;max-width:820px;border-top:1px solid var(--hair)}
+.questions{margin:0 auto;max-width:820px;border-top:1px solid var(--hair)}
 .questions details{border-bottom:1px solid var(--hair)}
 .questions summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:20px 0;font:600 19px/1.35 var(--display)}
 .questions summary::-webkit-details-marker{display:none}
@@ -368,7 +401,7 @@ svg.mini{flex:0 0 auto;width:34px;height:34px;padding:6px;border-radius:10px;bac
 .questions p{margin:0;padding:0 40px 22px 0;color:var(--muted);max-width:65ch}
 
 /* Calculateur de vignette (affiché par site.js ; sans JavaScript, le tableau suffit) */
-.calcul{background:var(--raised);border:1px solid var(--hair);border-radius:22px;padding:24px;margin:28px 0;max-width:68ch}
+.calcul{background:var(--tuile);border-radius:28px;padding:28px;margin:28px 0;max-width:68ch}
 .calcul[hidden]{display:none}
 .calcul .label{margin:0 0 14px}
 .champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
@@ -377,3 +410,7 @@ svg.mini{flex:0 0 auto;width:34px;height:34px;padding:6px;border-radius:10px;bac
 .champs select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .prose .resultat{margin:22px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;color:var(--muted);font-size:16px}
 .resultat output{font:700 40px/1.1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+
+/* Articles : surfaces unies, sans contour ni filet doré (sobriété demandée le 23 décembre 2026) */
+.prose .note{border:0;border-radius:20px;background:var(--tuile);padding:20px 24px}
+.prose .reglages>li{border:0;border-radius:24px;background:var(--tuile)}

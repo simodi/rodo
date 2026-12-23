@@ -106,10 +106,13 @@ def mini(cle):
     """Petit pictogramme en tête d'une ligne de tableau (calendrier d'entretien)."""
     return f'<svg class="mini" viewBox="0 0 64 64" aria-hidden="true">{PICTOS[cle]}</svg>'
 
-# Drapeaux dessinés (et non en émojis : Windows affiche « FR » et « MA » à la place).
-_FR = '<svg class="drapeau" viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg>'
-_MA = '<svg class="drapeau" viewBox="0 0 30 20" aria-hidden="true"><path fill="#c1272d" d="M0 0h30v20H0z"/><path fill="none" stroke="#006233" stroke-width="1.1" stroke-linejoin="round" d="M15 4.6l3.2 9.8-8.4-6h10.4l-8.4 6z"/></svg>'
-DRAPEAUX = {"fr": _FR, "ma": _MA, "deux": _FR + _MA}
+# Drapeaux ronds, dessinés (et non en émojis : Windows affiche « FR » et « MA » à la place). Le pays est dit une seule fois
+# par écran, dans le sélecteur ou au-dessus du titre, et jamais sur chaque carte (demande de l'utilisateur, 23 décembre 2026 :
+# sobriété des pages Apple).
+_FR = '<svg class="drapeau" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M0 0h24v24H0z"/><path fill="#0055a4" d="M0 0h8v24H0z"/><path fill="#ef4135" d="M16 0h8v24h-8z"/></svg>'
+_MA = '<svg class="drapeau" viewBox="0 0 24 24" aria-hidden="true"><path fill="#c1272d" d="M0 0h24v24H0z"/><path fill="none" stroke="#006233" stroke-width="1.5" stroke-linejoin="round" d="M12 5.2l4 12.2-10.4-7.5h12.8L8 17.4z"/></svg>'
+DRAPEAUX = {"fr": _FR, "ma": _MA, "deux": f'<span class="duo">{_FR}{_MA}</span>'}
+NOMS = {"fr": "France", "ma": "Maroc", "deux": "France et Maroc"}
 LIBELLES = {"fr": "Selon la loi française", "ma": "Selon la loi marocaine", "deux": "Valable en France et au Maroc"}
 # Pays de chaque article. Un conseil d'entretien vaut partout ; un papier dépend de la loi d'un pays.
 PAYS = {"papiers-voiture-france.html": "fr", "controle-technique.html": "fr", "assurance-auto-france.html": "fr",
@@ -127,30 +130,35 @@ def pays_de(fn):
     return PAYS.get(fn, "deux")
 
 
-def etiquette(pays, libelle=None):
-    """Drapeau et texte ensemble : le sens ne repose jamais sur le drapeau seul. `libelle` remplace le texte dans un
-    article commun, au-dessus d'un passage qui ne concerne qu'un pays."""
-    return f'<span class="pays">{DRAPEAUX[pays]}{libelle or LIBELLES[pays]}</span>'
-
-
 def passage(pays):
-    return f'<p class="pays-ligne">{etiquette(pays, "En France seulement" if pays == "fr" else "Au Maroc seulement")}</p>'
+    """Au-dessus du titre d'un passage qui ne vaut que pour un pays, dans un article commun."""
+    return f'<p class="portee">{DRAPEAUX[pays]}{"En France" if pays == "fr" else "Au Maroc"}</p>'
 
 
-def carte(fn):
+def sujet(fn, titre="h3"):
+    """Tuile d'un article : pictogramme, titre, résumé. En liste compacte sur téléphone (style.css)."""
     t, r = ARTICLES[fn]
-    nom = {"fr": "France", "ma": "Maroc", "deux": "France et Maroc"}[pays_de(fn)]
-    return f'<a class="card" href="{fn}"><em class="pays">{DRAPEAUX[pays_de(fn)]}{nom}</em><strong>{t}</strong><span>{r}</span></a>'
+    return (f'<a class="sujet" href="{fn}"><svg class="glyphe" viewBox="0 0 64 64" aria-hidden="true">{PICTOS[PICTO_ARTICLE.get(fn, "cle")]}</svg>'
+            f'<span class="sujet-texte"><{titre}>{t}</{titre}><span>{r}</span></span></a>')
+
+
+def lies(fn, related):
+    """« À lire aussi ». Le pays n'est écrit que s'il diffère de celui de l'article ouvert."""
+    out = ""
+    for r in related:
+        t, d = ARTICLES[r]
+        pays = f'<small>{NOMS[pays_de(r)]}</small>' if pays_de(r) not in (pays_de(fn), "deux") else ""
+        out += f'<a class="lien" href="{r}"><span><strong>{t}</strong>{pays}<span>{d}</span></span></a>'
+    return f'<div class="liens">{out}</div>'
 
 
 def bandeau_pays(fn):
-    """Étiquette en haut de l'article, et lien vers la version de l'autre pays quand elle existe."""
-    lien = ""
+    """En haut de l'article : sélecteur France / Maroc quand la démarche existe dans les deux pays, sinon le pays seul."""
     if fn in AUTRE_PAYS:
-        autre = AUTRE_PAYS[fn]
-        question = "Vous vivez en France ? Lisez la version française" if pays_de(autre) == "fr" else "Vous vivez au Maroc ? Lisez la version marocaine"
-        lien = f'<a class="autre-pays" href="{autre}">{question} <span aria-hidden="true">→</span></a>'
-    return f'<div class="pays-ligne">{etiquette(pays_de(fn))}{lien}</div>'
+        fr_, ma_ = (fn, AUTRE_PAYS[fn]) if pays_de(fn) == "fr" else (AUTRE_PAYS[fn], fn)
+        choix = "".join(f'<a href="{f}"{" aria-current=" + chr(34) + "page" + chr(34) if f == fn else ""}>{DRAPEAUX[p]}{NOMS[p]}</a>' for p, f in (("fr", fr_), ("ma", ma_)))
+        return f'<nav class="segments" aria-label="Pays">{choix}</nav>'
+    return f'<p class="portee">{DRAPEAUX[pays_de(fn)]}{NOMS[pays_de(fn)]}</p>'
 
 
 PAGES = []          # articles déclarés par article(), écrits par write_articles() une fois tous connus (liens croisés)
@@ -321,12 +329,12 @@ def write_articles():
     for fn, date, related, h1, lede, body, title, desc, jsonld in PAGES_ARTICLES():
         date = date_reelle(fn, title, desc, h1, lede, body, related, defaut=date)
         jsonld["dateModified"] = date
-        liens = "".join(carte(r) for r in related)
-        contenu = body + CTA + f'<h2 class="also">À lire aussi</h2><div class="cards">{liens}</div>'
+        liens = lies(fn, related)
+        contenu = body + CTA + f'<h2 class="also">À lire aussi</h2>{liens}'
         image = image_article(fn, h1)
         jsonld["image"] = BASE + image
         out = (head(fn, title, desc, jsonld=jsonld, image=image) + header() +
-               fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">Mis à jour le {date_fr(date)}</p>', bandeau=bandeau_pays(fn))) + footer())
+               fr(mise_en_page(h1, lede, contenu, meta=f'<p class="meta">{LIBELLES[pays_de(fn)]} · Mis à jour le {date_fr(date)}</p>', bandeau=bandeau_pays(fn))) + footer())
         open(fn, "w", encoding="utf-8").write(out)
         SITEMAP.append((fn, date))
 
@@ -386,7 +394,7 @@ article("vignette-maroc-2027.html",
 <p>La vignette tombe toujours en janvier, au moment où l'on pense à tout sauf à la voiture. Notez la date, et gardez le reçu au même endroit que la carte grise et l'assurance.</p>
 <p>Dans Rodo, la vignette a sa ligne dans les documents de la voiture : la date limite du 31 janvier est proposée d'office, et vous pouvez photographier le reçu. Si vous activez l'ajout au Calendrier, l'échéance s'y inscrit avec une alerte.</p>
 <p class="sources">Sources : barème et dates recoupés sur plusieurs guides marocains (O'Voiture, Wafir, Virage, Infopratique) et le site officiel mavignette.ma, consultés le 3 décembre 2026 ; projet de loi de finances 2027 (n° 60-26), texte déposé au Parlement, lu le 4 décembre 2026 : articles 260 (exonérations) modifié, 262 (tarifs) inchangé. La page de la Direction générale des impôts n'a pas pu être lue directement. Arriérés des voitures de plus de dix ans : Finances News Hebdo (8 décembre 2026) et Auditus (9 décembre 2026), consultés le 23 décembre 2026.</p>""",
- "Vignette 2027 au Maroc", "Calculez le montant, et payez avant le 31 janvier.",
+ "Vignette 2027", "Calculez le montant, et payez avant le 31 janvier.",
  ["papiers-voiture-maroc.html", "carte-grise-mutation-maroc.html", "assurance-auto-maroc.html"], publie="2026-12-03")
 
 
@@ -406,8 +414,8 @@ article("courroie-de-distribution.html",
 <p>Certains moteurs n'ont pas de courroie mais une <strong>chaîne de distribution</strong>, en métal, prévue pour durer beaucoup plus longtemps et souvent sans échéance fixe. Elle n'est pas éternelle pour autant : un bruit métallique au démarrage doit faire consulter. Pour savoir ce qu'a votre moteur, regardez le carnet ou demandez au garage, avec la carte grise.</p>
 <h2>Ce que le garage change en même temps</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("courroie", "Courroie", cls="neutre") + """</div><p><strong>La courroie et ses galets</strong> (tendeur et enrouleurs) : on change le kit complet, parce qu'un galet usé peut faire casser une courroie neuve.</p></li><li><div class="boutons">""" + tuile("refroidissement", "Pompe à eau", cls="neutre") + """</div><p><strong>La pompe à eau</strong>, quand elle est entraînée par la courroie : l'accès est déjà ouvert, et la changer plus tard obligerait à tout redémonter.</p></li></ul>
-<h2>Combien ça coûte en France ?</h2>
-""" + passage("fr") + """<p>Comptez en général entre 400 et 700 € dans un garage indépendant pour le kit avec pompe à eau, posé. Les écarts sont larges selon le moteur (de 250 à plus de 1 000 €) : demandez un devis qui précise « kit complet avec pompe à eau ».</p>
+""" + passage("fr") + """<h2>Combien ça coûte en France ?</h2>
+<p>Comptez en général entre 400 et 700 € dans un garage indépendant pour le kit avec pompe à eau, posé. Les écarts sont larges selon le moteur (de 250 à plus de 1 000 €) : demandez un devis qui précise « kit complet avec pompe à eau ».</p>
 <h2>Le cas des courroies qui baignent dans l'huile</h2>
 <p>Quelques moteurs ont une courroie dite « humide », qui tourne dans l'huile moteur. Le plus connu est le 1.2 PureTech essence de Peugeot, Citroën, DS et Opel, dans ses versions antérieures à 2023 : son intervalle a été ramené à <strong>100 000 km ou 6 ans</strong>. Sur ces moteurs, la qualité et la fréquence des vidanges comptent beaucoup, et la courroie peut être contrôlée à l'atelier avec un outil de mesure. Si vous avez ce moteur, demandez au garage où en est la vôtre.</p>
 <h2>Si vous achetez d'occasion</h2>
@@ -502,11 +510,11 @@ article("vidange-quand-la-faire.html",
 <h2>Quand raccourcir l'intervalle</h2>
 <p>Certains usages fatiguent l'huile plus vite : petits trajets en ville où le moteur ne chauffe jamais complètement, embouteillages, grosse chaleur, routes poussiéreuses, remorquage. Dans ces cas, rapprochez la vidange, par exemple vers 7 500 à 10 000 km.</p>
 <div class="note">Ce sont des repères généraux. En cas de doute, demandez à votre garagiste ce que recommande le constructeur pour votre modèle.</div>
-<h2>Au Maroc : souvent des « conditions sévères »</h2>
-""" + passage("ma") + """<p>Les carnets d'entretien ont presque tous deux colonnes : usage normal et <strong>conditions sévères</strong>. Ce qui fait basculer dans la seconde, c'est justement le quotidien de beaucoup de conducteurs au Maroc : la <strong>chaleur</strong> de l'été, la <strong>poussière</strong> des pistes et des chantiers, les petits trajets et les bouchons en ville. Chercher la colonne « conditions sévères » de votre carnet est souvent plus juste que de prendre l'intervalle normal.</p>
+""" + passage("ma") + """<h2>Au Maroc : souvent des « conditions sévères »</h2>
+<p>Les carnets d'entretien ont presque tous deux colonnes : usage normal et <strong>conditions sévères</strong>. Ce qui fait basculer dans la seconde, c'est justement le quotidien de beaucoup de conducteurs au Maroc : la <strong>chaleur</strong> de l'été, la <strong>poussière</strong> des pistes et des chantiers, les petits trajets et les bouchons en ville. Chercher la colonne « conditions sévères » de votre carnet est souvent plus juste que de prendre l'intervalle normal.</p>
 <p>La poussière touche aussi le <strong>filtre à air</strong> : si vous roulez souvent sur piste, faites-le contrôler à chaque vidange.</p>
-<h2>Combien coûte une vidange au Maroc ?</h2>
-""" + passage("ma") + """<p>Les sites marocains consultés situent une vidange simple, huile et filtre à huile compris, autour de <strong>350 à 700 DH</strong> pour une citadine. Le prix monte avec la quantité d'huile (gros moteur), une huile haut de gamme exigée par le constructeur ou un passage chez le concessionnaire.</p>
+""" + passage("ma") + """<h2>Combien coûte une vidange au Maroc ?</h2>
+<p>Les sites marocains consultés situent une vidange simple, huile et filtre à huile compris, autour de <strong>350 à 700 DH</strong> pour une citadine. Le prix monte avec la quantité d'huile (gros moteur), une huile haut de gamme exigée par le constructeur ou un passage chez le concessionnaire.</p>
 <div class="note">Avant d'accepter le devis, vérifiez trois choses : la <strong>norme d'huile</strong> (elle est dans le carnet, par exemple ACEA C3 ou une norme du constructeur), la quantité, et le changement du filtre. Une huile moins chère mais à la mauvaise norme n'est pas une économie.</div>
 <h2>Deux voyants à connaître</h2>
 <ul class="reglages">
@@ -600,8 +608,8 @@ article("pneus-quand-changer.html",
 <p>La gomme durcit en vieillissant, même sur une voiture qui roule peu, et le soleil accélère ce vieillissement. Les fabricants conseillent de faire contrôler un pneu à partir de <strong>5 ans</strong>, et de le remplacer au plus tard vers <strong>10 ans</strong>, même s'il semble en bon état. Pensez aussi à la roue de secours.</p>
 <h2>3. Ce qui se voit à l'œil</h2>
 <ul class="reglages"><li><div class="boutons">""" + tuile("usure", "Usure", cls="neutre") + """</div><p><strong>Une usure inégale</strong> : plus marquée sur un bord, elle signale souvent un défaut de parallélisme ou une pression mal réglée.</p></li><li><div class="boutons">""" + tuile("danger", "Hernie", cls="rouge") + """</div><p><strong>Une bosse sur le flanc</strong> (hernie), une entaille profonde ou des fissures : le pneu est à changer, quelle que soit son usure.</p></li><li><div class="boutons">""" + tuile("pneu", "Pression", cls="neutre") + """</div><p><strong>Une pression trop basse</strong> use les bords et fait chauffer le pneu. Vérifiez-la une fois par mois, avec la valeur indiquée sur la portière ou dans le carnet.</p></li></ul>
-<h2>L'hiver en montagne, en France</h2>
-""" + passage("fr") + """<p>Du <strong>1er novembre au 31 mars</strong>, dans certaines communes de 34 départements de montagne, il faut des pneus hiver, ou des chaînes ou chaussettes à neige dans le coffre. Les pneus hiver se reconnaissent au symbole d'une montagne avec un flocon (3PMSF) : avec le marquage « M+S » seul, il faut aussi des chaînes.</p>
+""" + passage("fr") + """<h2>L'hiver en montagne, en France</h2>
+<p>Du <strong>1er novembre au 31 mars</strong>, dans certaines communes de 34 départements de montagne, il faut des pneus hiver, ou des chaînes ou chaussettes à neige dans le coffre. Les pneus hiver se reconnaissent au symbole d'une montagne avec un flocon (3PMSF) : avec le marquage « M+S » seul, il faut aussi des chaînes.</p>
 <p>On lit partout que l'oubli coûte 135 €. Selon une réponse du ministère de l'Intérieur au Sénat en février 2026, cette sanction n'était pas encore applicable. En revanche, le panneau rond qui impose les chaînes sur une route enneigée, lui, peut déjà valoir une amende.</p>
 <h2>Comment Rodo vous aide</h2>
 <p>Le Check Day de Rodo, la petite liste de vérifications de la semaine, comprend la pression et l'état des pneus. Un pneu signalé à surveiller reste affiché sur l'écran de la voiture tant qu'il n'est pas réglé. Quand vous les changez, notez « Pneus avant » ou « Pneus arrière » dans l'historique, avec la date, le kilométrage, le prix et la facture : vous saurez toujours l'âge de vos pneus sans devoir lire le flanc.</p>
@@ -624,7 +632,7 @@ article("assurance-auto-maroc.html",
 <h2>Comment Rodo vous aide</h2>
 <p>Dans Rodo, l'assurance a sa ligne dans les papiers de chaque voiture : photographiez l'attestation, Rodo lit la date d'échéance et vous la propose. Il vous rappelle ensuite l'échéance <strong>un mois puis une semaine avant</strong>, et toucher le rappel ouvre directement les papiers de la voiture. Les scans sont protégés par Face ID.</p>
 <p class="sources">Sources : Code des assurances (loi 17-99), version consolidée publiée par l'ACAPS, articles 120, 130, 131 et 134, consulté le 4 décembre 2026. Les montants peuvent changer avec la loi : en cas de doute, renseignez-vous auprès de votre assureur.</p>""",
- "Assurance auto au Maroc", "Ce que l'on risque à la laisser expirer, et comment l'éviter.",
+ "Assurance auto", "Ce que l'on risque à la laisser expirer, et comment l'éviter.",
  ["papiers-voiture-maroc.html", "vignette-maroc-2027.html", "visite-technique-maroc.html"], date="2026-12-10", publie="2026-12-10")
 
 article("carte-grise-mutation-maroc.html",
@@ -844,15 +852,19 @@ write_articles()
 # ---------------------------------------------------------------------------------------------------------------
 # Accueil : l'app d'abord (captures de la 1.6), puis les conseils
 # ---------------------------------------------------------------------------------------------------------------
-THEMES = [("fr", "En France", "Les papiers et les règles, selon la loi française.", "", ["papiers-voiture-france.html", "controle-technique.html", "assurance-auto-france.html", "carte-grise-france.html", "permis-conduire-france.html", "crit-air-zfe-france.html"]),
-          ("ma", "Au Maroc", "Les papiers et les règles, selon la loi marocaine.", "", ["papiers-voiture-maroc.html", "vignette-maroc-2027.html", "assurance-auto-maroc.html", "visite-technique-maroc.html", "carte-grise-mutation-maroc.html", "permis-conduire-renouvellement-maroc.html"]),
-          ("deux", "Dans les deux pays", "L'entretien de la voiture est le même partout. Quand un détail change selon le pays, l'article l'indique.", " huit", ["calendrier-entretien-voiture.html", "vidange-quand-la-faire.html", "courroie-de-distribution.html", "freins-plaquettes-usure.html", "pneus-quand-changer.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html", "vendre-voiture-prouver-entretien.html"])]
+PAPIERS_PAYS = {"fr": ["papiers-voiture-france.html", "controle-technique.html", "assurance-auto-france.html", "carte-grise-france.html", "permis-conduire-france.html", "crit-air-zfe-france.html"],
+                "ma": ["papiers-voiture-maroc.html", "vignette-maroc-2027.html", "assurance-auto-maroc.html", "visite-technique-maroc.html", "carte-grise-mutation-maroc.html", "permis-conduire-renouvellement-maroc.html"]}
+ENTRETIEN = ["calendrier-entretien-voiture.html", "vidange-quand-la-faire.html", "courroie-de-distribution.html", "freins-plaquettes-usure.html", "pneus-quand-changer.html", "buee-pare-brise.html", "essuie-glaces-quand-changer.html", "vendre-voiture-prouver-entretien.html"]
 # Un article oublié ici n'aurait aucun lien depuis l'accueil, ou serait rangé dans le mauvais pays : la génération s'arrête.
-assert sorted(f for *_, l in THEMES for f in l) == sorted(ARTICLES), "THEMES et ARTICLES ne correspondent pas"
-assert all(pays_de(f) == p for p, *_, l in THEMES for f in l), "article rangé dans le mauvais pays"
-cartes = ('<nav class="choix-pays" aria-label="Choisir un pays">' + "".join(f'<a href="#conseils-{p}">{DRAPEAUX[p]}{t}</a>' for p, t, *_ in THEMES) + "</nav>"
-          + "".join(f'<h3 class="theme" id="conseils-{p}">{DRAPEAUX[p]}{t}</h3><p class="theme-note">{d}</p><div class="cards grid3{c}">' + "".join(carte(f) for f in l) + "</div>"
-                    for p, t, d, c, l in THEMES))
+assert sorted(PAPIERS_PAYS["fr"] + PAPIERS_PAYS["ma"] + ENTRETIEN) == sorted(ARTICLES), "un article n'est pas rangé sur l'accueil"
+assert all(pays_de(f) == p for p, l in PAPIERS_PAYS.items() for f in l) and all(pays_de(f) == "deux" for f in ENTRETIEN), "article rangé dans le mauvais pays"
+# Sans JavaScript, les deux pays s'affichent l'un sous l'autre avec leur titre ; site.js en fait un sélecteur.
+panneaux = "".join(f'<div class="panneau" id="{NOMS[p].lower()}"><h3 class="panneau-titre">{DRAPEAUX[p]}{NOMS[p]}</h3><div class="sujets">{"".join(sujet(f, "h4") for f in l)}</div>'
+                   f'<p class="panneau-note">{LIBELLES[p]}. Les sources sont citées dans chaque article.</p></div>' for p, l in PAPIERS_PAYS.items())
+CONSEILS = f"""<section class="rubrique" id="conseils"><div class="wrap"><h2 class="big center">Vos papiers.<br><span class="dim">Selon votre pays.</span></h2>
+<div class="segments" id="choix-pays" hidden>{"".join(f'<button type="button" data-pays="{NOMS[p].lower()}">{DRAPEAUX[p]}{NOMS[p]}</button>' for p in PAPIERS_PAYS)}</div>{panneaux}</div></section>
+<section class="rubrique rubrique-alt" id="entretien"><div class="wrap"><h2 class="big center">Votre entretien.<br><span class="dim">Le même partout.</span></h2>
+<p class="portee center">{DRAPEAUX["deux"]}{LIBELLES["deux"]}</p><div class="sujets quatre">{"".join(sujet(f) for f in ENTRETIEN)}</div></div></section>"""
 app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
           "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
@@ -904,8 +916,8 @@ ACCUEIL = {
   "invoice": ("1 922 MAD", "05/04/2026", "Factures lues", "Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre."),
   "cloud": ("iCloud, si vous le voulez", "Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple."),
   "phrase": "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone.",
-  "conseils": ("Conseils", "Des repères clairs,", "sans jargon."),
-  "faq": ("Questions", "Avant de", "télécharger.", [
+  "conseils": True,
+  "faq": ("Des questions ?", "Des réponses.", [
     ("Rodo est-il vraiment gratuit ?", "Oui. Il n'y a ni abonnement, ni publicité, ni achat dans l'app."),
     ("Sur quels appareils fonctionne-t-il ?", "Sur iPhone et iPad, à partir d'iOS 18. Il n'existe pas de version Android pour le moment."),
     ("Faut-il créer un compte ?", "Non. Se connecter avec Apple est facultatif, et ne sert qu'à retrouver le même garage sur vos autres appareils."),
@@ -958,7 +970,7 @@ ACCUEIL = {
   "cloud": ("iCloud, if you want it", "The same garage on your iPhone and iPad, with Sign in with Apple."),
   "phrase": "Free. No ads. No sign-up. By default, your data stays on your phone.",
   "conseils": None,
-  "faq": ("Questions", "Before you", "download.", [
+  "faq": ("Questions?", "Answers.", [
     ("Is Rodo really free?", "Yes. There is no subscription, no advertising and no in-app purchase."),
     ("Which devices does it run on?", "iPhone and iPad, with iOS 18 or later. There is no Android version for now."),
     ("Do I need an account?", "No. Sign in with Apple is optional, and only serves to find the same garage on your other devices."),
@@ -987,12 +999,10 @@ def accueil(lang):
     phrase = " ".join(f'<span class="w">{m}</span>' for m in T["phrase"].split())
     conseils = ""
     if T["conseils"]:
-        c = T["conseils"]
-        conseils = (f'<section class="band band-alt" id="conseils"><div class="wrap"><p class="eyebrow">{c[0]}</p>'
-                    f'<h2 class="big">{c[1]}<br><span class="dim">{c[2]}</span></h2>{cartes}</div></section>')
+        conseils = CONSEILS
     q = T["faq"]
-    faq = (f'<section class="band faq" id="questions"><div class="wrap"><p class="eyebrow">{q[0]}</p><h2 class="big">{q[1]}<br><span class="dim">{q[2]}</span></h2><div class="questions">'
-           + "".join(f"<details><summary>{a}</summary><p>{b}</p></details>" for a, b in q[3]) + "</div></div></section>")
+    faq = (f'<section class="rubrique" id="questions"><div class="wrap"><h2 class="big center">{q[0]}<br><span class="dim">{q[1]}</span></h2><div class="questions">'
+           + "".join(f"<details><summary>{a}</summary><p>{b}</p></details>" for a, b in q[2]) + "</div></div></section>")
     ld = dict(app_ld, description=T["ld"], url=BASE + ("" if lang == "fr" else T["fichier"]))
     alt = {"fr": "index.html", "en": "index-en.html"}
     switch = ("en", "index-en.html") if lang == "fr" else ("fr", "index.html")

@@ -37,14 +37,25 @@ document.addEventListener("DOMContentLoaded", () => {
     io.observe(el);
   });
 
-  // Cartes : le reflet doré suit le pointeur.
-  document.querySelectorAll(".card").forEach((c) => {
-    c.addEventListener("pointermove", (ev) => {
-      const r = c.getBoundingClientRect();
-      c.style.setProperty("--x", `${ev.clientX - r.left}px`);
-      c.style.setProperty("--y", `${ev.clientY - r.top}px`);
-    });
-  });
+  // Papiers : sélecteur France / Maroc. Le pays de départ vient de l'adresse (#maroc) ou du fuseau horaire de l'appareil ;
+  // rien n'est envoyé ni enregistré, comme le promettent les mentions légales.
+  const choix = document.getElementById("choix-pays");
+  if (choix) {
+    const boutons = [...choix.querySelectorAll("button")], pays = boutons.map((b) => b.dataset.pays);
+    const montre = (p) => {
+      boutons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.pays === p));
+      pays.forEach((q) => { document.getElementById(q).hidden = q !== p; });
+    };
+    const adresse = () => pays.find((p) => location.hash === `#${p}`);
+    const fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    choix.hidden = false;
+    choix.parentElement.classList.add("choisi");
+    montre(adresse() || (fuseau === "Africa/Casablanca" || fuseau === "Africa/El_Aaiun" ? "maroc" : "france"));
+    boutons.forEach((b) => b.addEventListener("click", () => montre(b.dataset.pays)));
+    const suit = () => { const p = adresse(); if (p) { montre(p); document.getElementById("conseils").scrollIntoView(); } };
+    addEventListener("hashchange", suit);
+    suit();
+  }
 
   // Vignette : montant selon la puissance et le carburant (même barème que le tableau de l'article).
   const calcul = document.getElementById("calcul-vignette");
