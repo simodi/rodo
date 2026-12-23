@@ -16,7 +16,7 @@ import datetime, glob, hashlib, html, json, os, re, subprocess
 
 BASE = "https://simodi.github.io/rodo/"
 APP_ID = "6810444787"
-STORE = f"https://apps.apple.com/app/apple-store/id{APP_ID}?pt=129434986&mt=8&ct=site"
+STORE = f"https://apps.apple.com/app/apple-store/id{APP_ID}?pt=129434986&amp;mt=8&amp;ct=site"
 AUJOURDHUI = datetime.date.today().isoformat()
 # Date de mise à jour réelle de chaque page (audit SEO du 3 décembre 2026) : avant, toutes les pages prenaient la date du
 # dernier build, même sans changement, ce que Google finit par ignorer. dates.json garde pour chaque page l'empreinte de son
@@ -145,7 +145,7 @@ def head(fn, title, desc, lang="fr", alt=None, jsonld=None, og_type="article", i
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{og_type}">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:locale" content="{'fr_FR' if lang == 'fr' else 'en_GB'}"><meta name="twitter:card" content="summary_large_image">
-<meta name="apple-itunes-app" content="app-id={APP_ID}"><meta name="theme-color" content="#000000">
+<meta name="apple-itunes-app" content="app-id={APP_ID}, affiliate-data=ct=site&amp;pt=129434986"><meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 {FONTS}<link rel="stylesheet" href="style.css"><script src="site.js" defer></script>{ld}</head><body>"""
 
