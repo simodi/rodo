@@ -865,7 +865,7 @@ CONSEILS = f"""<section class="rubrique" id="conseils"><div class="wrap"><h2 cla
 <div class="segments" id="choix-pays" hidden>{"".join(f'<button type="button" data-pays="{NOMS[p].lower()}">{DRAPEAUX[p]}{NOMS[p]}</button>' for p in PAPIERS_PAYS)}</div>{panneaux}</div></section>
 <section class="rubrique rubrique-alt" id="entretien"><div class="wrap"><h2 class="big center">Votre entretien.<br><span class="dim">Le même partout.</span></h2>
 <p class="portee center">{DRAPEAUX["deux"]}{LIBELLES["deux"]}</p><div class="sujets quatre">{"".join(sujet(f) for f in ENTRETIEN)}</div></div></section>"""
-app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS",
+app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Rodo", "operatingSystem": "iOS, iPadOS",
           "applicationCategory": "UtilitiesApplication", "url": BASE, "installUrl": f"https://apps.apple.com/app/id{APP_ID}",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": ["fr", "en"],
           "description": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF."}
@@ -876,7 +876,7 @@ app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name"
 ACCUEIL = {
  "fr": {
   "fichier": "index.html", "img": "",
-  "titre": "Rodo : le carnet d'entretien de votre voiture, sur iPhone",
+  "titre": "Rodo : le carnet d'entretien de votre voiture, iPhone et iPad",
   "desc": "Rodo garde l'entretien de votre voiture : rappels, historique et prix des pièces, dépenses par poste, documents scannés, vignette. Gratuit sur iPhone et iPad.",
   "ld": "Carnet d'entretien de voiture : rappels d'entretien, historique, dépenses, documents et dossier de vente PDF.",
   "pill": ("Nouveau", "Dépenses par poste, factures lues"),
@@ -911,17 +911,18 @@ ACCUEIL = {
   "face": "Vos papiers ne s'ouvrent que pour vous.",
   "cal": ("Janv.", "Vignette", "Au Maroc, la date limite est proposée d'office."),
   "siri": "« Quel est le prochain entretien dans Rodo ? »",
-  "money": ("5 929", "1 890", "Dirham ou euro", "Vos dépenses dans votre devise."),
+  "money": ("3 141", "290", "Dirham ou euro", "Vos dépenses dans votre devise."),
   "widget": ("BMW Série 3 · 38 400 km", "Plaquettes de frein avant", "Dans environ 7 semaines", "Widget", "Le prochain entretien, d'un coup d'œil, sans ouvrir l'app."),
-  "invoice": ("1 922 MAD", "05/04/2026", "Factures lues", "Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre."),
-  "cloud": ("iCloud, si vous le voulez", "Le même garage sur votre iPhone et votre iPad, avec Se connecter avec Apple."),
-  "phrase": "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre téléphone.",
+  "invoice": ("1 620 MAD", "30/06/2026", "Factures lues", "Montant et date relevés sur la photo. Vous confirmez, Rodo enregistre."),
+  "ipad": ("Aussi sur iPad.", "Tout en plus grand.", "L'année entière, chaque poste et chaque intervention sur un seul écran. Pour retrouver le même garage sur votre iPhone et votre iPad, activez iCloud. Si vous le voulez.",
+           "Rodo sur iPad : dépenses des douze derniers mois, dépenses par poste et historique des entretiens"),
+  "phrase": "Gratuit. Sans publicité. Sans inscription. Par défaut, vos données restent sur votre appareil.",
   "conseils": True,
   "faq": ("Des questions ?", "Des réponses.", [
     ("Rodo est-il vraiment gratuit ?", "Oui. Il n'y a ni abonnement, ni publicité, ni achat dans l'app."),
     ("Sur quels appareils fonctionne-t-il ?", "Sur iPhone et iPad, à partir d'iOS 18. Il n'existe pas de version Android pour le moment."),
     ("Faut-il créer un compte ?", "Non. Se connecter avec Apple est facultatif, et ne sert qu'à retrouver le même garage sur vos autres appareils."),
-    ("Où sont mes données ?", "Sur votre téléphone. Si vous activez la synchronisation, elles passent par votre propre espace iCloud. Les scans de documents sont protégés par Face ID."),
+    ("Où sont mes données ?", "Sur votre appareil. Si vous activez la synchronisation, elles passent par votre propre espace iCloud. Les scans de documents sont protégés par Face ID."),
     ("Peut-on suivre plusieurs voitures ?", "Oui. Chaque voiture a son kilométrage, son historique et ses papiers."),
     ("D'où viennent les intervalles d'entretien ?", "Ce sont des repères par type d'entretien, que vous pouvez régler. Le carnet du constructeur reste la référence pour votre modèle."),
     ("Et si je change de téléphone ?", "Exportez une sauvegarde depuis les Réglages, ou activez la synchronisation iCloud avant de changer.")]),
@@ -929,7 +930,7 @@ ACCUEIL = {
  },
  "en": {
   "fichier": "index-en.html", "img": "en-",
-  "titre": "Rodo: the service book for your car, on iPhone",
+  "titre": "Rodo: the service book for your car, iPhone & iPad",
   "desc": "Rodo keeps your car's maintenance in one place: service reminders, parts and prices history, spending by category, scanned documents. Free on iPhone and iPad.",
   "ld": "Car service book: maintenance reminders, history, spending, documents and a PDF sale file.",
   "pill": ("New", "Spending by category, invoices read for you"),
@@ -964,17 +965,18 @@ ACCUEIL = {
   "face": "Your documents only open for you.",
   "cal": ("Jan", "Road tax", "In Morocco, the 31 January deadline is filled in for you."),
   "siri": "“What's the next service in Rodo?”",
-  "money": ("5,929", "1,890", "Dirham or euro", "Your spending in your own currency."),
+  "money": ("3,141", "290", "Dirham or euro", "Your spending in your own currency."),
   "widget": ("BMW 3 Series · 38,400 km", "Front brake pads", "In about 7 weeks", "Widget", "Your next service at a glance, without opening the app."),
-  "invoice": ("1,922 MAD", "05/04/2026", "Invoices read for you", "Amount and date picked up from the photo. You confirm, Rodo saves."),
-  "cloud": ("iCloud, if you want it", "The same garage on your iPhone and iPad, with Sign in with Apple."),
-  "phrase": "Free. No ads. No sign-up. By default, your data stays on your phone.",
+  "invoice": ("1,620 MAD", "30/06/2026", "Invoices read for you", "Amount and date picked up from the photo. You confirm, Rodo saves."),
+  "ipad": ("Also on iPad.", "Everything, bigger.", "The whole year, every category and every service on a single screen. To keep the same garage on your iPhone and iPad, turn on iCloud. Only if you want to.",
+           "Rodo on iPad: spending over the last twelve months, spending by category and service history"),
+  "phrase": "Free. No ads. No sign-up. By default, your data stays on your device.",
   "conseils": None,
   "faq": ("Questions?", "Answers.", [
     ("Is Rodo really free?", "Yes. There is no subscription, no advertising and no in-app purchase."),
     ("Which devices does it run on?", "iPhone and iPad, with iOS 18 or later. There is no Android version for now."),
     ("Do I need an account?", "No. Sign in with Apple is optional, and only serves to find the same garage on your other devices."),
-    ("Where is my data?", "On your phone. If you turn on sync, it goes through your own iCloud space. Document scans are protected by Face ID."),
+    ("Where is my data?", "On your device. If you turn on sync, it goes through your own iCloud space. Document scans are protected by Face ID."),
     ("Can I track several cars?", "Yes. Each car has its own mileage, history and documents."),
     ("Where do the service intervals come from?", "They are guidelines for each type of service, and you can adjust them. The manufacturer's service book remains the reference for your model."),
     ("What if I change phones?", "Export a backup from Settings, or turn on iCloud sync before you switch.")]),
@@ -1029,6 +1031,13 @@ def accueil(lang):
 <div class="story-phone" aria-hidden="true"><div class="phone sticky-phone">{ecrans}</div></div>
 </div></section>
 
+<section class="ipad-section" id="ipad"><div class="wrap">
+<h2 class="big center">{T["ipad"][0]}<br><span class="dim">{T["ipad"][1]}</span></h2>
+<p class="lede center">{T["ipad"][2]}</p>
+<div class="duo-appareils"><figure class="phone ipad"><img src="img/{im}ipad-historique.jpg" alt="{T["ipad"][3]}" width="1000" height="1451" loading="lazy"></figure>
+<figure class="phone" aria-hidden="true"><img src="img/{im}garage.jpg" alt="" width="300" height="652" loading="lazy"></figure></div>
+</div></section>
+
 <section class="details"><div class="wrap">
 <p class="eyebrow center">{T["details"]}</p><h2 class="big center">{T["details_h2"][0]}<br><span class="dim">{T["details_h2"][1]}</span></h2>
 <div class="bento">
@@ -1043,7 +1052,6 @@ def accueil(lang):
 <div class="tile t-widget"><div class="widget" aria-hidden="true"><p class="w-car">{T["widget"][0]}</p><p class="w-task">{T["widget"][1]}</p><p class="w-when">{T["widget"][2]}</p><div class="w-bar"><i></i></div></div>
 <div><h3>{T["widget"][3]}</h3><p>{T["widget"][4]}</p></div></div>
 <div class="tile t-invoice"><div class="invoice" aria-hidden="true"><i></i><i></i><i></i><b>{T["invoice"][0]}</b><em>{T["invoice"][1]}</em></div><div><h3>{T["invoice"][2]}</h3><p>{T["invoice"][3]}</p></div></div>
-<div class="tile t-cloud"><svg viewBox="0 0 64 44" class="cloud" aria-hidden="true"><path d="M18 40h30a12 12 0 0 0 1-24 16 16 0 0 0-30-3A13 13 0 0 0 18 40z"/></svg><div><h3>{T["cloud"][0]}</h3><p>{T["cloud"][1]}</p></div></div>
 </div></div></section>
 
 <section class="statement"><div class="wrap"><p class="words">{phrase}</p></div></section>

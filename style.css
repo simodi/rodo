@@ -107,6 +107,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .step{padding:0 0 clamp(60px,8vw,90px)}
 .step h3{font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spacing:-.035em;margin:0 0 16px;font-weight:700}
 .step p:not(.kicker){color:var(--muted);font-size:clamp(17px,1.5vw,20px);line-height:1.55;max-width:44ch;margin:0}
+/* iPad : même dessin, sans Dynamic Island ni boutons visibles de face, coins moins ronds et bord un peu plus large, comme le vrai */
+.phone.ipad{--metal:calc(var(--w)*.005);--noir:calc(var(--w)*.032);border-radius:calc(var(--w)*.068)}
+.phone.ipad img{border-radius:calc(var(--w)*.032)}
+.phone.ipad::before,.phone.ipad::after{content:none}
+.ipad-section{padding:clamp(80px,10vw,150px) 0;overflow:hidden}
+.ipad-section h2.big{margin-bottom:22px}
+.ipad-section .lede{max-width:46ch;margin:0 auto clamp(40px,5vw,72px);text-wrap:balance}
+.duo-appareils{--ipad:clamp(240px,54vw,680px);position:relative;width:max-content;margin:0 auto;padding-left:calc(var(--ipad)*.25)}
+.duo-appareils .ipad{--w:var(--ipad)}
+/* L'iPhone garde sa vraie taille à côté de l'iPad : 71,5 mm de large contre 177,5 */
+.duo-appareils .phone:not(.ipad){--w:calc(var(--ipad)*.403);position:absolute;left:0;bottom:calc(var(--ipad)*-.03)}
 .step-shot{--w:min(280px,66vw);margin:32px auto 0}
 .story-phone{display:none;position:relative}
 .sticky-phone{--w:300px;aspect-ratio:300/633}
@@ -116,9 +127,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 /* Grille de détails, façon « bento » */
 .details{padding:clamp(80px,10vw,150px) 0;background:var(--band);border-block:1px solid var(--hair)}
 .bento{display:grid;gap:16px}
-.tile{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--hair);border-radius:28px;padding:30px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .4s var(--ease),border-color .3s}
-.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 45%,var(--hair))}
-.tile h3{margin:0 0 4px;font-size:21px}
+.tile{gap:14px;position:relative;overflow:hidden;background:var(--tuile-alt);border-radius:28px;padding:30px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .4s var(--ease),border-color .3s}
+.tile:hover{transform:scale(1.01)}
+.tile h3{margin:0 0 -8px;font-size:21px}
 .tile p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.5}
 .tile .kicker{margin-bottom:auto}
 .km{display:flex;align-items:baseline;gap:10px;margin:18px 0 14px;font-family:var(--display);font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
@@ -131,13 +142,13 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .cal b{display:block;background:var(--accent);color:var(--on-accent);font-size:13px;padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
 .cal span{display:block;font:700 44px/1.25 var(--display);letter-spacing:-.04em}
 .wave{display:flex;gap:6px;align-items:center;height:70px;margin-bottom:auto}
-.wave i{width:7px;border-radius:7px;background:linear-gradient(var(--accent-2),var(--accent));animation:wave 1.2s ease-in-out infinite}
+.wave i{width:7px;height:34px;border-radius:7px;background:linear-gradient(var(--accent-2),var(--accent));animation:wave 1.2s ease-in-out infinite}
 .wave i:nth-child(2){animation-delay:-.2s}.wave i:nth-child(3){animation-delay:-.45s}.wave i:nth-child(4){animation-delay:-.1s}.wave i:nth-child(5){animation-delay:-.6s}.wave i:nth-child(6){animation-delay:-.3s}.wave i:nth-child(7){animation-delay:-.75s}
 @keyframes wave{0%,100%{height:12px}50%{height:62px}}
-.t-widget,.t-invoice,.t-cloud{flex-direction:row;align-items:flex-end;gap:26px;justify-content:space-between}
+.t-widget,.t-invoice{flex-direction:row;align-items:flex-end;gap:26px;justify-content:space-between}
 .widget{flex:0 0 auto;width:190px;align-self:center;background:linear-gradient(160deg,#26231c,#121110);border:1px solid #3a352a;border-radius:24px;padding:16px 16px 18px;box-shadow:0 20px 40px -16px rgba(0,0,0,.7)}
 .widget p{margin:0;line-height:1.3}
-.w-car{font-size:11.5px;color:#a1a1a6}.w-task{font-size:15px;font-weight:600;color:#f5f5f7;margin:10px 0 2px !important}.w-when{font-size:12.5px;color:#c6a664}
+.widget .w-car{font-size:11.5px;color:#a1a1a6}.widget .w-task{font-size:15px;font-weight:600;color:#f5f5f7;margin:10px 0 2px}.widget .w-when{font-size:12.5px;color:#c6a664}
 .w-bar{height:5px;border-radius:5px;background:#2e2b24;margin-top:12px;overflow:hidden}.w-bar i{display:block;height:100%;width:72%;background:#c6a664;border-radius:5px}
 .money{display:grid;gap:4px;margin-bottom:auto;font:700 30px/1.1 var(--display);letter-spacing:-.03em}
 .money span:last-child{color:var(--dim)}
@@ -146,11 +157,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .invoice i{height:6px;border-radius:3px;background:#d9d3c5}.invoice i:nth-child(2){width:70%}.invoice i:nth-child(3){width:85%}
 .invoice b,.invoice em{font-style:normal;font-size:13px;color:#16130a;padding:3px 6px;border-radius:5px;outline:2px solid #c6a664;justify-self:start}
 .invoice b{margin-top:6px}
-.cloud{flex:0 0 auto;width:110px;align-self:center;fill:none;stroke:var(--accent);stroke-width:2.4;filter:drop-shadow(0 0 18px var(--glow))}
 
 /* Phrase qui s'éclaire mot à mot */
 .statement{padding:clamp(100px,14vw,200px) 0}
-.words{font:700 clamp(32px,5vw,64px)/1.12 var(--display);letter-spacing:-.035em;margin:0;max-width:22ch}
+.words{font:700 clamp(32px,5vw,64px)/1.12 var(--display);letter-spacing:-.035em;margin:0 auto;max-width:22ch;text-align:center;text-wrap:balance}
 .words .w{color:var(--text)}
 
 .section-title{margin:0 0 12px;font-size:clamp(28px,3vw,40px)}
@@ -237,12 +247,11 @@ footer.site{border-top:1px solid var(--hair);padding:44px 0;color:var(--muted);f
  .bento{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(250px,auto)}
  .t-km{grid-column:span 2;grid-row:span 2;justify-content:space-between}
  .t-widget,.t-invoice{grid-column:span 2}
- .t-cloud{grid-column:1/-1;justify-content:flex-start}
  .article-layout{grid-template-columns:minmax(0,1fr) 300px;gap:80px}
 }
 @media (min-width:600px) and (max-width:899px){
  .bento{grid-template-columns:repeat(2,1fr)}
- .t-km,.t-widget,.t-invoice,.t-cloud{grid-column:span 2}
+ .t-km,.t-widget,.t-invoice{grid-column:span 2}
 }
 /* Sans JavaScript, toutes les étapes restent lisibles */
 @media (min-width:900px){html:not(.js) .step{opacity:1}}
@@ -264,8 +273,8 @@ footer.site{border-top:1px solid var(--hair);padding:44px 0;color:var(--muted);f
  .stage{height:min(115vw,520px)}
  .stage .side{display:none}
  .stage .main{width:62vw}
- .t-widget,.t-invoice,.t-cloud{flex-direction:column;align-items:flex-start}
- .widget,.invoice,.cloud{align-self:flex-start}
+ .t-widget,.t-invoice{flex-direction:column;align-items:flex-start}
+ .widget,.invoice{align-self:flex-start}
  table.cartes thead{display:none}
  table.cartes,table.cartes tbody,table.cartes tr,table.cartes td{display:block;width:100%}
  table.cartes tr{border:1px solid var(--hair);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--surface)}
@@ -423,3 +432,4 @@ svg.mini{flex:0 0 auto;width:34px;height:34px;padding:6px;border-radius:10px;bac
 /* Articles : surfaces unies, sans contour ni filet doré (sobriété demandée le 23 décembre 2026) */
 .prose .note{border:0;border-radius:20px;background:var(--tuile);padding:20px 24px}
 .prose .reglages>li{border:0;border-radius:24px;background:var(--tuile)}
+.t-widget h3,.t-invoice h3{margin-bottom:4px}
