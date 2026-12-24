@@ -214,9 +214,11 @@ def header(lang="fr", switch=None):
     conseils = '<a class="nav-tips" href="index.html#conseils">Conseils</a>' if lang == "fr" else ""
     aide = ("Assistance", "support.html") if lang == "fr" else ("Support", "support-en.html")
     sw = f'<a href="{switch[1]}" hreflang="{switch[0]}" lang="{switch[0]}">{"English" if switch[0] == "en" else "Français"}</a>' if switch else ""
-    return (f'<header class="site"><div class="wrap"><a class="brand" href="{accueil}">Rodo<span>.</span></a>'
+    # Au clavier ou avec un lecteur d'écran, évite de retraverser le menu sur chaque page ; invisible autrement.
+    passer = "Aller au contenu" if lang == "fr" else "Skip to content"
+    return (f'<a class="passer" href="#contenu">{passer}</a><header class="site"><div class="wrap"><a class="brand" href="{accueil}">Rodo<span>.</span></a>'
             f'<nav class="top">{conseils}<a href="{aide[1]}">{aide[0]}</a>{sw}'
-            f'<a class="nav-btn" href="{STORE}">App Store</a></nav></div></header><main>')
+            f'<a class="nav-btn" href="{STORE}">App Store</a></nav></div></header><main id="contenu" tabindex="-1">')
 
 
 def footer(lang="fr"):
@@ -1191,3 +1193,23 @@ urls = "".join(f"<url><loc>{BASE + ('' if f == 'index.html' else f)}</loc><lastm
 open("sitemap.xml", "w", encoding="utf-8").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
 json.dump(DATES, open(DATES_FICHIER, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
 print(len(SITEMAP), "pages + 404 + sitemap.xml")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Empreinte des fichiers (style.css?v=3fa2…). GitHub Pages laisse les navigateurs garder chaque fichier 10 minutes : sans
+# elle, un visiteur qui revient juste après une publication reçoit la nouvelle page avec l'ancien style, et les captures
+# s'affichent brutes, sans cadre (constaté par l'utilisateur le 24 décembre 2026). L'adresse change dès que le contenu change.
+# ---------------------------------------------------------------------------------------------------------------
+def empreinte(m):
+    chemin = m.group(2) + m.group(3)
+    v = hashlib.sha256(open(m.group(3), "rb").read()).hexdigest()[:10]
+    return f'{m.group(1)}="{chemin}?v={v}"'
+
+
+for page in glob.glob("*.html"):
+    if page.startswith("google"):  # fichier de validation Google, à ne jamais modifier
+        continue
+    texte = open(page, encoding="utf-8").read()
+    neuf = re.sub(r'(href|src)="((?:https://simodi\.github\.io)?(?:/rodo/)?)(style\.css|site\.js|img/[^"?]+)"', empreinte, texte)
+    assert "style.css?v=" in neuf, f"{page} : feuille de style sans empreinte"
+    open(page, "w", encoding="utf-8").write(neuf)
