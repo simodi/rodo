@@ -250,7 +250,7 @@ def mise_en_page(h1, lede, body, meta="", lang="fr", aside_app=True, bandeau="")
     sommaire = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in titres)
     app = ""
     if aside_app:
-        app = (f'<div class="side-app"><img src="img/garage.jpg" alt="" width="300" height="652" loading="lazy">'
+        app = (f'<div class="side-app"><div class="phone"><img src="img/garage.jpg" alt="" width="300" height="652" loading="lazy"></div>'
                + ('<p><strong>Rodo</strong>, le carnet d\'entretien de votre voiture. Gratuit sur iPhone et iPad.</p>' if lang == "fr"
                   else '<p><strong>Rodo</strong>, the maintenance log for your car. Free on iPhone and iPad.</p>')
                + f'<a class="btn" href="{STORE}">{"Télécharger" if lang == "fr" else "Download"}</a></div>')
@@ -989,7 +989,7 @@ def accueil(lang):
     im = T["img"]
     etapes = "".join(
         f'<article class="step" data-shot="{i}"><p class="kicker">{k}</p><h3>{t}</h3><p>{d}</p>'
-        f'<img class="step-shot" src="img/{im}{n}.jpg" alt="{a}" width="300" height="652" loading="lazy"></article>'
+        f'<div class="phone step-shot"><img src="img/{im}{n}.jpg" alt="{a}" width="300" height="652" loading="lazy"></div></article>'
         for i, (n, k, t, d, a) in enumerate(T["histoire"]))
     ecrans = "".join(f'<img class="screen{" on" if i == 0 else ""}" src="img/{im}{n}.jpg" alt="" width="300" height="652" loading="{"eager" if i == 0 else "lazy"}">'
                      for i, (n, *_) in enumerate(T["histoire"]))
